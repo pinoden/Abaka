@@ -859,7 +859,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1801,7 +1801,39 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     - Found and fixed: since PR #84, a picked die and a picked club player
       said nothing to TalkBack and VoiceOver.
 
-## Status (2026-11-28)
+40. **Dice as close to real dice as possible.** Done in PR #86.
+    > "Which type of randomizer are we using to throw dice? I want the
+    > distribution to be as similar to real dice throw as possible" … "Yes
+    > please add that"
+    - The dice were already fair: each face exactly 1 in 6, each die on its
+      own, nothing steering them (Python's `random.randint`).
+    - Now they come from the operating system's random source
+      (`random.SystemRandom`), as a casino's software would: the same odds,
+      and no throw can be foreseen from the ones before.
+    - The same for everyone: the website, the app and the computer player.
+
+## Status (2026-11-29)
+
+- **Dice from the operating system's random source (owner: "I want the
+  distribution to be as similar to real dice throw as possible", "Yes please
+  add that", Backlog item 40):** PR #86.
+  - `abaka/models.py` rolls every die (a throw, a reroll, the starting throw)
+    with `random.SystemRandom`, which reads `os.urandom`. Before, Python's
+    default generator. The odds are the same (each face 1 in 6, each die on its
+    own); what changed is that no throw can be worked out from earlier ones.
+  - `seed_dice(seed)` gives tests and tools repeatable dice; the seeded tests
+    and `tools/bot_match.py` and `tools/loadtest.py` call it next to
+    `random.seed`. No seed puts the system's dice back.
+  - 4 new tests (`tests/test_dice.py`): the source is the system's, for a
+    throw and a reroll; a seed repeats and is undone; 12,000 throws and 30,000
+    rerolled dice pass a chi-square test for every face, the joker and each of
+    the five places.
+  - Checked: every Python test on 3.13 with Chromium (415; the 8 database
+    tests skipped, no Postgres here), 3.9 and 3.8; 40 random games.
+  - Load-test row: no slowdown (28% CPU, 8.4 ms median poll; the machine was
+    not idle, load average about 7).
+
+## Earlier status (2026-11-28)
 
 - **Live tests: the app against the app, and against the website (owner:
   "Now run the real live tests on app vs app and app vs web", Backlog
@@ -2915,7 +2947,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
   380 run and 67 are skipped (9 need a database or psycopg; the others need
   Streamlit). On 3.13 with Streamlit 1.67, Chromium and a test database, all
-  411 run and none is skipped (PR #82 added 22, of whose seat is whose, in `test_seats.py`; PR #79 added 7: 4 of slow storage in `test_repository.py`,
+  415 run and none is skipped (PR #86 added 4, of the dice, in `test_dice.py`; PR #82 added 22, of whose seat is whose, in `test_seats.py`; PR #79 added 7: 4 of slow storage in `test_repository.py`,
   2 of clubs, 1 of names; the counts before them are lower by as many). 22 seat tests (`test_seats.py`: the link alone
   takes no seat, whatever is sent as the device; a device comes back to its own seat; devices saved as hashes; a game
   saved before; the seat's own device lets another in, and the seat changes hands only when the new one comes; the
@@ -3200,6 +3232,24 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-11-29: dice from the operating system (Claude Code, PR #86)**
+
+- The owner asked which randomizer throws the dice and wanted them as close to
+  real dice as possible. The answer was that the distribution was already that
+  of an ideal die; the one thing worth changing was the source. Python's
+  Mersenne Twister is statistically fair, but 624 of its outputs give away all
+  the rest, so in principle someone watching enough throws could foresee the
+  next. `SystemRandom` cannot be foreseen, and costs a few microseconds a
+  throw.
+- Not made "like real dice" in the sense of physical biases (drilled pips,
+  worn edges): those differ from die to die, and players expect a fair one.
+- One source for every die in `abaka/models.py` (`roll_die`), so the engine's
+  reroll and the throw cannot drift apart again. `seed_dice` swaps in a seeded
+  generator for tests and tools; the game never calls it.
+- Tests that steer dice by patching `abaka.engine.random.randint` now patch
+  `abaka.engine.roll_die`; those that patch `roll_dice` are unchanged, and so
+  is `tools/app_check.py`'s steered server.
 
 **2026-11-28: live tests, the app against the app and against the website (Claude Code, PR #85)**
 

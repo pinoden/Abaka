@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from abaka import bot  # noqa: E402
 from abaka.engine import GameEngine  # noqa: E402
-from abaka.models import Category  # noqa: E402
+from abaka.models import Category, seed_dice  # noqa: E402
 from abaka.moves import cross_options, is_school, score_options  # noqa: E402
 
 
@@ -111,6 +111,7 @@ def main() -> None:
     games = int(args[0]) if args else 100
     seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else 1
     random.seed(seed)
+    seed_dice(seed)
     rng = random.Random(seed)
     bot.tables()
     timings: list = []

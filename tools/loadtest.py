@@ -48,6 +48,7 @@ sys.path.insert(0, ROOT)
 from streamlit.proto.BackMsg_pb2 import BackMsg  # noqa: E402
 from streamlit.proto.ForwardMsg_pb2 import ForwardMsg  # noqa: E402
 
+from abaka.models import seed_dice  # noqa: E402
 from abaka.rooms import RoomStore  # noqa: E402
 
 DONE = {ForwardMsg.FINISHED_SUCCESSFULLY, ForwardMsg.FINISHED_FRAGMENT_RUN_SUCCESSFULLY,
@@ -57,6 +58,7 @@ DONE = {ForwardMsg.FINISHED_SUCCESSFULLY, ForwardMsg.FINISHED_FRAGMENT_RUN_SUCCE
 def make_games(save_dir: str, rooms: int, seed: int = 1) -> list:
     """Saved same-device games, 3 players each, a few turns in, dice rolled."""
     random.seed(seed)
+    seed_dice(seed)
     store = RoomStore(save_dir=save_dir)
     codes = []
     for _ in range(rooms):

@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-import random
 from typing import Dict, List, Optional, Tuple
 from collections import Counter  # <-- for helpful mismatch messages
 
-from .models import Category, Die, is_school, roll_dice
+from .models import Category, Die, is_school, roll_dice, roll_die
 from .scoring import score_category
 from .player import PlayerState
 # from .constants import ROW_W, COL_W, SCHOOL_CATS, COMBO_CATS
@@ -143,7 +142,7 @@ class GameEngine:
         for i in indices:
             if i < 0 or i >= len(self.dice):
                 raise IndexError("Bad die index")
-            self.dice[i].value = random.randint(1, 6)
+            self.dice[i].value = roll_die()
         self.rolls_left -= 1
         if self.rolls_left < 2:
             self.first_roll = False

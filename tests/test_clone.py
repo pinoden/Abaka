@@ -8,6 +8,7 @@ import random
 import unittest
 
 from abaka.engine import GameEngine
+from abaka.models import seed_dice
 from abaka.player import PlayerState
 from abaka.saving import engine_to_data
 from abaka.moves import cross_options, score_options
@@ -19,6 +20,7 @@ def positions(games=12, seed=4):
     """Game states from random games: starting throws, turns with dice, game ends."""
     rng = random.Random(seed)
     random.seed(seed)
+    seed_dice(seed)
     for k in range(games):
         g = GameEngine([f"P{i}" for i in range(2 + k % 4)], starting_throw=k % 2 == 0)
         while g.choosing_first_player:
