@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 from abaka.engine import GameEngine
-from abaka.models import Category
+from abaka.models import Category, seed_dice
 from abaka.rooms import ROOM_TTL_SECONDS, RoomEngine, RoomError, RoomStore
 from abaka.saving import engine_from_data, engine_to_data, engines_equal
 from abaka.moves import cross_options, score_options
@@ -47,6 +47,7 @@ class TestEngineData(unittest.TestCase):
     def test_round_trip_at_every_stage(self):
         rng = random.Random(5)
         random.seed(5)
+        seed_dice(5)
         g = GameEngine(["Ann", "Bob", "Cy"], starting_throw=True)
         self.assertTrue(engines_equal(engine_from_data(engine_to_data(g)), g))  # before the starting throw
         g.throw_for_start()

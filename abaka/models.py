@@ -34,10 +34,28 @@ class Die:
     def __repr__(self):
         return f"J({self.value})" if self.is_joker else f"{self.value}"
 
+# The dice come from the operating system's random source (os.urandom), as a casino's would:
+# each face exactly 1 in 6, each die on its own, and no throw can be foreseen from earlier
+# ones. Python's default generator (the Mersenne Twister) is as fair, but its next numbers
+# can be worked out from enough of its past ones.
+_SYSTEM_DICE = random.SystemRandom()
+_dice = _SYSTEM_DICE
+
+
+def seed_dice(seed=None):
+    """Tests and tools only: repeatable dice from `seed`; no seed puts the system's dice back."""
+    global _dice
+    _dice = _SYSTEM_DICE if seed is None else random.Random(seed)
+
+
+def roll_die():
+    """One die, 1 to 6."""
+    return _dice.randint(1, 6)
+
+
 def roll_dice():
     """Roll 4 normal dice and 1 joker die (random 1-6). Joker is wild only when it shows 1."""
-    dice = [Die(random.randint(1, 6)) for _ in range(4)]
-    joker_value = random.randint(1, 6)
-    dice.append(Die(joker_value, is_joker=True))
-    random.shuffle(dice)
+    dice = [Die(roll_die()) for _ in range(4)]
+    dice.append(Die(roll_die(), is_joker=True))
+    _dice.shuffle(dice)
     return dice

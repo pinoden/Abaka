@@ -17,7 +17,7 @@ from abaka import api, bot
 from abaka.engine import GameEngine
 from abaka.i18n import set_language
 from abaka.models import Category as C
-from abaka.models import Die
+from abaka.models import Die, seed_dice
 from abaka.moves import cross_options, score_options
 from abaka.rooms import RoomStore
 from abaka.saving import engine_from_data, engine_to_data
@@ -105,6 +105,7 @@ class TestLastThrow(unittest.TestCase):
         self.assertIsNone(last_throw(GameEngine(["Ann", "Computer"]), [1]))
         self.assertIsNone(last_throw(GameEngine(["Ann", "Computer"], starting_throw=True), [1]))
         random.seed(6)
+        seed_dice(6)
         g = GameEngine(["Ann", "Computer"])
         while not g.is_game_over():
             g.start_turn()

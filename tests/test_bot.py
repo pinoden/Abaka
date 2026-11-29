@@ -22,7 +22,7 @@ from abaka.api import ApiError, handle
 from abaka.clubs import ClubStore
 from abaka.engine import GameEngine
 from abaka.i18n import set_language
-from abaka.models import Category, Die
+from abaka.models import Category, Die, seed_dice
 from abaka.moves import cross_options, score_options
 from abaka.rooms import RoomError, RoomStore
 
@@ -47,6 +47,7 @@ def set_dice(engine, values, joker):
 def play_game(policies, seed):
     """One game on GameEngine, each seat by its policy; returns the engine at the end."""
     random.seed(seed)
+    seed_dice(seed)
     rng = random.Random(seed)
     engine = GameEngine([f"P{i}" for i in range(len(policies))], starting_throw=True)
     while not engine.is_game_over():
@@ -62,6 +63,7 @@ class TestDecisions(unittest.TestCase):
     def test_every_step_is_one_the_rules_offer(self):
         for players in (2, 3, 5):
             random.seed(players)
+            seed_dice(players)
             engine = GameEngine([f"P{i}" for i in range(players)], starting_throw=True)
             steps = 0
             while not engine.is_game_over():
@@ -146,6 +148,7 @@ class TestDecisions(unittest.TestCase):
     def test_a_decision_takes_well_under_100_ms(self):
         bot.tables()
         random.seed(5)
+        seed_dice(5)
         engine = GameEngine(["A", "B"])
         took = []
         while not engine.is_game_over() and len(took) < 60:
@@ -213,6 +216,7 @@ class TestLevels(unittest.TestCase):
         self.assertEqual(bot.DEFAULT_LEVEL, "hard")
         self.assertEqual(bot.SKILL["hard"], {"foresight": 1.0, "deep": True, "noise": 0.0})
         random.seed(9)
+        seed_dice(9)
         engine = GameEngine(["A", "B"])
         for _ in range(40):
             self.assertEqual(bot.next_step(engine), bot.next_step(engine, "hard"))
@@ -223,6 +227,7 @@ class TestLevels(unittest.TestCase):
         """However badly it misjudges, a level chooses among its best few moves and its best few
         ways to keep dice, and writing now is always one of them."""
         random.seed(12)
+        seed_dice(12)
         engine = GameEngine(["A", "B"])
         wild = Wild(12)
         checked = 0

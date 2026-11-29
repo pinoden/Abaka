@@ -57,7 +57,7 @@ def throw(store, code, token, values):
 
 def reroll(store, code, token, indices, values):
     """A reroll of the dice at `indices`, landing on `values`."""
-    with mock.patch("abaka.engine.random.randint", side_effect=list(values)):
+    with mock.patch("abaka.engine.roll_die", side_effect=list(values)):
         store.reroll(code, token, indices)
 
 
