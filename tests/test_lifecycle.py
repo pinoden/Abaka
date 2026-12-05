@@ -73,7 +73,8 @@ class TestMemory(Base):
         self.assertTrue(self.store.exists(codes[0]))  # still there when opened
 
     def test_rooms_seen_in_the_last_minute_never_leave_for_the_cap(self):
-        codes = [self.store.create_local(["A", "B"])[0] for _ in range(4)]
+        for _ in range(4):
+            self.store.create_local(["A", "B"])
         with mock.patch.object(rooms, "MAX_ROOMS_IN_MEMORY", 1):
             self.sweep()
         self.assertEqual(len(self.store._rooms), 4)

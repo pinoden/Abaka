@@ -8,7 +8,9 @@ Live app: https://mipt-abaka.streamlit.app/
 ## Features
 
 - **Two ways to play**, for 2 to 5 players: on one screen, or online with an
-  invite link or a game code (see `README_MULTIPLAYER.md`)
+  invite link or the game's full code (see `README_MULTIPLAYER.md`)
+- **A computer player** for games on one screen, at three levels: Easy, Medium
+  and Hard
 - **Starting throw**: before the first round everyone throws all five dice, and
   the lowest total goes first
 - **Tap-to-pick dice**: tap the dice to reroll, or reroll all five; the joker is
@@ -18,8 +20,14 @@ Live app: https://mipt-abaka.streamlit.app/
   happens, including a bonus the move gives up
 - **Clear scoreboard**: full row names, totals and school balance in each
   player's header; the last move is outlined in orange until the next one
+- **Reactions, effects and a chat** in online games: fireworks for an Abaka,
+  sparkles for a bonus
+- **Clubs**: a rating table for a group of friends, and the running score at
+  every table
 - **Saved games**: every game is saved after every move and comes back from its
-  link, its code or "Continue a game" on the home page
+  link, its full code or "Continue a game" on the home page
+- **Your seat is yours**: an online seat belongs to the device that took it;
+  another device has to be let in
 - **English and Russian**: a Russian browser starts in Russian; the EN/RU switch
   is on the home page and in the game menu
 - **Works on phones**: the layout stacks on narrow screens

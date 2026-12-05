@@ -535,7 +535,7 @@ item 25, stage B).
   |---|---|
   | `bad_request` | 400 (413 for a body larger than 16 KB) |
   | `protocol` | 400 |
-  | `not_seated` | 403 |
+  | `not_seated`, `not_yours` | 403 |
   | `not_found` | 404 |
   | `outdated` | 409 |
   | `refused` | 422 |

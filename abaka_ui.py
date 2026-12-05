@@ -146,12 +146,18 @@ def main():
             # The room vanished mid-render (expired, or the server restarted).
             _leave_room(notice=error(str(e)))
             st.rerun()
-    elif invited_code:
-        _render_invite(store, invited_code, invited_key)
-    elif club_code:
-        _render_club(store, get_clubs(), club_code)
-    else:
-        _render_home(store)
+        return
+    try:
+        if invited_code:
+            _render_invite(store, invited_code, invited_key)
+        elif club_code:
+            _render_club(store, get_clubs(), club_code)
+        else:
+            _render_home(store)
+    except RoomError as e:
+        # A game went between two looks at it (its last player left it, or an update replaced
+        # the store while this page was drawn): say so, not an error box with a traceback.
+        st.warning(error(str(e)))
 
 
 def _pick_language() -> str:
@@ -512,6 +518,9 @@ def _render_my_games(store: RoomStore) -> None:
                     label = t("{code} · {kind} · {names}", code=view.code, kind=kind,
                               names=", ".join(md(n) for n in view.names))
                     if st.button(label, key=f"continue-{view.code}", icon=":material/play_arrow:"):
+                        # Asked for by name: straight back to this browser's seat, also in a
+                        # session that left the game (_invite_to_the_table).
+                        ss.left_rooms = [c for c in ss.get("left_rooms", []) if c != view.code]
                         st.query_params["room"] = full_code(view.code, view.key)
                         st.rerun()
 
@@ -650,7 +659,7 @@ def _render_local_game(store: RoomStore, view, token: str) -> None:
                            "{full}.", code=code, full=full_code(code, view.key)) if unfinished else None)
 
     render_game(RoomEngine(get_store, code, token, view.engine, view.version, view.picked, view.rerolled,
-                           view.computers, getattr(view, "computer_level", None)),
+                           view.computers, view.computer_level),
                 me=None,
                 status_html=chip(t("Same device · {code}", code=code)), on_play_again=rematch,
                 on_leave=leave, leave_label=t("Leave game"), board_note_html=_series_html(view),
@@ -842,107 +851,129 @@ def _render_invite(store: RoomStore, code: str, key: str) -> None:
                              t("A game opens only with its full link or code, such as Q47CH-8XJ4PN2R. "
                                "Ask a player of the game to send it again."))
                 _home_button(t("Go to start"), primary=True)
-                return
-            if not store.opens(code, key):
+            elif not store.opens(code, key):
                 _card_header("\U0001F50D", t("Game not found"),
                              t("Game {code} has ended, or it is no longer kept. You can start a new one.", code=code))
                 _home_button(t("Go to start"), primary=True)
-                return
-            if store.view(code).local:
+            elif store.view(code).local:
                 # A saved same-device game (after a reload, or opened by its full code): carry on at once.
                 _enter_room(code, store.resume_local(code, key))
                 st.rerun()
+            else:
+                _invite_to_the_table(store, store.view(code), key)
 
-            view = store.view(code)
-            ss = st.session_state
-            if _device() is None and view.started and any(view.held) and code not in ss.get("left_rooms", []):
-                # A session's first moment: the browser has not said which it is yet. If it holds a
-                # seat here, the game opens by itself, so the invite is not shown in between.
-                _card_header("\U0001F3B2", t(" vs ").join(view.names), t("Opening the game…"))
-                st.html(f'<div class="ab-wait"><i></i>{t("Waiting…")}</div>')
-                device_wait()
-                return
-            device = device_to_keep()
-            mine = store.device_seat(code, key, device)  # the seat this browser holds, if any
 
-            def come_back() -> None:
+def _invite_to_the_table(store: RoomStore, view, key: str) -> None:
+    """
+    The invite of an online game. A seat belongs to the device that took it (Backlog item 37), so
+    this browser goes back to its own seat, joins as someone new, or asks for another's seat.
+    """
+    ss = st.session_state
+    code = view.code
+    # A session that left or lost its seat here does not go straight back: a tab that was just
+    # told its seat went to another tab would take it again, and the two would take it in turns.
+    left = code in ss.get("left_rooms", [])
+    if _device() is None and view.started and any(view.held) and not left:
+        # A session's first moment: the browser has not said which it is yet. If it holds a
+        # seat here, the game opens by itself, so the invite is not shown in between.
+        _card_header("\U0001F3B2", t(" vs ").join(view.names), t("Opening the game…"))
+        st.html(f'<div class="ab-wait"><i></i>{t("Waiting…")}</div>')
+        device_wait()
+        return
+    device = device_to_keep()
+    mine = store.device_seat(code, key, device)  # the seat this browser holds, if any
+
+    def come_back() -> None:
+        try:
+            token = store.reclaim(code, mine, key, device)
+        except RoomError as e:
+            st.error(error(str(e)))
+        else:
+            _enter_room(code, token)
+            st.rerun()
+
+    if mine is not None and view.started and not left:
+        come_back()  # after a reload or a dropped session: straight back to the seat
+    if _waiting_to_be_let_in(view, key):
+        return
+    if not view.started:
+        _join_form(store, view, key, device)
+        rejoin_text = t("Already joined on another device? Ask to come back as:")
+    else:
+        _card_header("\U0001F3B2", t(" vs ").join(view.names), t("This game is full and already playing."))
+        rejoin_text = t("Are you one of the players? Ask to come back as:")
+    if mine is not None:
+        st.caption(t("This browser holds a seat in this game:"))
+        if st.button(t("Continue as {name}", name=md(view.names[mine])), key="come-back", type="primary",
+                     icon=":material/login:", use_container_width=True):
+            come_back()
+    others = [i for i in range(len(view.names)) if i != mine]
+    if others:
+        _ask_for_a_seat(store, view, key, device, others, rejoin_text)
+    _home_button(t("Start your own game instead"))
+
+
+def _waiting_to_be_let_in(view, key: str) -> bool:
+    """The wait of a browser that asked for a seat, if this one did (drawn in place of the invite)."""
+    ss = st.session_state
+    asking = ss.get("asking")
+    if asking and (asking["code"] != view.code or asking["seat"] >= len(view.names)):
+        asking = ss.asking = None
+    if not asking:
+        return False
+    _card_header("⏳", t("Asked to come back as {name}", name=view.names[asking["seat"]]),
+                 t("Waiting to be let in. If the game is open on the device that holds this seat, "
+                   "confirm it there. Otherwise another player is asked in a few seconds."))
+    st.html(f'<div class="ab-wait"><i></i>{t("Waiting…")}</div>')
+    if st.button(t("Cancel"), key="ask-cancel", type="tertiary", icon=":material/close:",
+                 use_container_width=True):
+        ss.asking = None
+        st.rerun()
+    _watch_request(view.code, key, asking["seat"], asking["ticket"])
+    return True
+
+
+def _join_form(store: RoomStore, view, key: str, device: Optional[str]) -> None:
+    """A name and "Join game", while the game still has a free seat."""
+    code = view.code
+    if view.capacity == 2:
+        sub = t("Enter your name to join. The game starts right away.")
+    else:
+        sub = t("A game for {n} players; {k} joined so far: {names}. Enter your name to join.",
+                n=view.capacity, k=len(view.names), names=", ".join(view.names))
+    _card_header("\U0001F3B2", t("{host} invited you to play", host=view.names[0]), sub)
+    # A club game: offer the club's players who are not seated yet.
+    seated = {member_key(n) for n in view.names}
+    known = [n for n in (get_clubs().member_names(view.club) if view.club else [])
+             if member_key(n) not in seated]
+    with st.form("join_game", border=False):
+        name = _name_field(t("Your name"), "join_name", known)
+        if st.form_submit_button(t("Join game"), type="primary", icon=":material/login:",
+                                 use_container_width=True):
+            try:
+                token = store.join(code, name.strip() or t("Player {i}", i=len(view.names) + 1), key, device)
+            except RoomError as e:
+                st.error(error(str(e)))
+            else:
+                _enter_room(code, token)
+                st.rerun()
+
+
+def _ask_for_a_seat(store: RoomStore, view, key: str, device: Optional[str], seats: List[int], label: str) -> None:
+    """The players' names as buttons: another device asks to be let in to a seat, it never takes one."""
+    st.caption(label, help=t(
+        "A seat belongs to the device that took it. From another device you are let in by your own "
+        "device, if the game is open there, and otherwise by another player."))
+    with st.container(horizontal=True, key="rejoin-row"):
+        for i in seats:
+            if st.button(md(view.names[i]), key=f"rejoin-{i}", icon=":material/person:"):
                 try:
-                    token = store.reclaim(code, mine, key, device)
+                    ticket = store.ask(view.code, i, key, device)
                 except RoomError as e:
                     st.error(error(str(e)))
                 else:
-                    _enter_room(code, token)
+                    st.session_state.asking = {"code": view.code, "seat": i, "ticket": ticket}
                     st.rerun()
-
-            if mine is not None and view.started and code not in ss.get("left_rooms", []):
-                # After a reload or a dropped session: straight back to the seat. Not for a tab that
-                # was just told its seat went to another tab, or the two would take it in turns.
-                come_back()
-            asking = ss.get("asking")
-            if asking and (asking["code"] != code or asking["seat"] >= len(view.names)):
-                asking = ss.asking = None
-            if asking:
-                name = view.names[asking["seat"]]
-                _card_header("\u23F3", t("Asked to come back as {name}", name=name),
-                             t("Waiting to be let in. If the game is open on the device that holds this seat, "
-                               "confirm it there. Otherwise another player is asked in a few seconds."))
-                st.html(f'<div class="ab-wait"><i></i>{t("Waiting…")}</div>')
-                if st.button(t("Cancel"), key="ask-cancel", type="tertiary", icon=":material/close:",
-                             use_container_width=True):
-                    ss.asking = None
-                    st.rerun()
-                _watch_request(code, key, asking["seat"], asking["ticket"])
-                return
-            if not view.started:
-                if view.capacity == 2:
-                    sub = t("Enter your name to join. The game starts right away.")
-                else:
-                    sub = t("A game for {n} players; {k} joined so far: {names}. Enter your name to join.",
-                            n=view.capacity, k=len(view.names), names=", ".join(view.names))
-                _card_header("\U0001F3B2", t("{host} invited you to play", host=view.names[0]), sub)
-                # A club game: offer the club's players who are not seated yet.
-                seated = {member_key(n) for n in view.names}
-                known = [n for n in (get_clubs().member_names(view.club) if view.club else [])
-                         if member_key(n) not in seated]
-                with st.form("join_game", border=False):
-                    name = _name_field(t("Your name"), "join_name", known)
-                    if st.form_submit_button(t("Join game"), type="primary", icon=":material/login:",
-                                             use_container_width=True):
-                        try:
-                            token = store.join(code, name.strip() or t("Player {i}", i=len(view.names) + 1), key,
-                                               device)
-                        except RoomError as e:
-                            st.error(error(str(e)))
-                        else:
-                            _enter_room(code, token)
-                            st.rerun()
-                rejoin_text = t("Already joined on another device? Ask to come back as:")
-            else:
-                _card_header("\U0001F3B2", t(" vs ").join(view.names), t("This game is full and already playing."))
-                rejoin_text = t("Are you one of the players? Ask to come back as:")
-
-            if mine is not None:
-                st.caption(t("This browser holds a seat in this game:"))
-                if st.button(t("Continue as {name}", name=md(view.names[mine])), key="come-back", type="primary",
-                             icon=":material/login:", use_container_width=True):
-                    come_back()
-            others = [i for i in range(len(view.names)) if i != mine]
-            if others:
-                # A seat belongs to the device that took it (Backlog item 37): any other asks to be let in.
-                st.caption(rejoin_text, help=t(
-                    "A seat belongs to the device that took it. From another device you are let in by your own "
-                    "device, if the game is open there, and otherwise by another player."))
-                with st.container(horizontal=True, key="rejoin-row"):
-                    for i in others:
-                        if st.button(md(view.names[i]), key=f"rejoin-{i}", icon=":material/person:"):
-                            try:
-                                ticket = store.ask(code, i, key, device)
-                            except RoomError as e:
-                                st.error(error(str(e)))
-                            else:
-                                ss.asking = {"code": code, "seat": i, "ticket": ticket}
-                                st.rerun()
-            _home_button(t("Start your own game instead"))
 
 
 def _home_button(label: str, primary: bool = False) -> None:

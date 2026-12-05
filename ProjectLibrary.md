@@ -40,6 +40,7 @@ python tools/pr.py status                             # open pull requests and t
 python tools/pr.py ship --title "..." --body-file notes.md   # push, open the PR, wait for CI, merge
                                                       # (if main moved: brings it in, waits for CI again)
 python tools/export_texts.py                          # the phone app's texts from abaka/i18n.py (mobile/src/texts.json)
+ruff check                                            # unused and undefined names (ruff.toml; CI runs it; in requirements-dev.txt)
 ```
 
 The phone app (`mobile/`, React Native with Expo; its own guide is `mobile/AGENTS.md`):
@@ -95,9 +96,13 @@ python tools/app_check.py --serve                     # (from the repository) th
   locally, pass that variable from `.env.local` without printing it.
 - No Postgres is installed here. For the database tests, a throwaway one:
   `pip install pgserver "psycopg[binary]"` in a scratch venv (psycopg 3.2 on
-  Python 3.9), then its bundled `initdb -D <dir> -U abaka --auth=trust` and
-  `pg_ctl -D <dir> -o "-p 55432 -k '' -c listen_addresses=127.0.0.1" -w start`.
+  Python 3.9), then its bundled `initdb -D <dir> -U abaka --auth=trust -E UTF8`
+  and `pg_ctl -D <dir> -o "-p 55432 -k '' -c listen_addresses=127.0.0.1" -w start`.
   `-k ''` is needed because the scratch path is too long for a Unix socket.
+  - `-E UTF8` matters: from a shell without a locale, `initdb` makes an
+    SQL_ASCII database, whose text psycopg hands back as bytes, and three
+    database tests fail (seen 2026-12-04). Neon and CI's Postgres are UTF-8.
+  - The scratch Python 3.13 runs them: `ABAKA_TEST_DATABASE_URL=postgresql://abaka@127.0.0.1:55432/<database>`.
   - Local runs check 1.48; CI (`.github/workflows/tests.yml`) checks 1.67 on
     Python 3.13, as on Cloud. The app works on both.
 - Streamlit 1.48 runs on Tornado. 1.67 runs on Starlette and uvicorn, with
@@ -177,7 +182,7 @@ Python + Streamlit.
 | `ui_components/main_ui.py` | Game screen for both modes: top bar and menu, play panel, scoreboard, results |
 | `ui_components/actions.py` | `on_click` callbacks of the game buttons: make the move, keep a refusal to show once |
 | `ui_components/chat.py` | The chat card of an online game: messages (escaped), the box to write one, a toast for new ones |
-| `abaka/effects.py` | What reactions and effects say, for the web page and for apps: a reaction's emoji and label, who sent it to whom, an effect's banner. No Streamlit |
+| `abaka/effects.py` | Reactions and effects, for the web page and for apps: which throw or move brings which effect (`celebration`), and what they say (a reaction's emoji and label, who sent it to whom, an effect's banner). No Streamlit |
 | `abaka/rules.py` | The rules players read, in English and Russian: Markdown for the web page, blocks for apps (`rules_blocks`). No Streamlit |
 | `ui_components/effects.py` | Reactions (buttons, bubbles) and celebrations (fireworks, sparkles), drawn from the room's recent events |
 | `abaka/standings.py`, `ui_components/chart.py` | How the players stand, for one viewer: each row's difference from the opponent (the board's column behind the "Row differences" switch) and every total after each move (`engine.score_history`, the chart under the board). For the web page and apps |
@@ -305,7 +310,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
     online game, at any time, one of `rooms.REACTIONS`, to everyone or one
     seat; one per seat every 2 s (`TooFast`). Not a move: no version bump,
     no turn check. Same-device rooms ignore it.
-  - `_act` adds an effect after a move that earned one (`_celebration`, the
+  - `_act` adds an effect after a move that earned one (`effects.celebration`, the
     owner's rules of Backlog item 23), online and on one device:
     - A throw (`roll`, `reroll`) shows what the dice make, whatever is
       written afterwards. A joker showing 1 is wild, as in scoring.
@@ -470,6 +475,16 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
     room may be in memory already (another page read it: that one is the
     game), and data read while a room was being closed is read again
     (`_closed`).
+  - No other call to storage is made with the lock held either (PR #87):
+    closing a room (`_unsave`: the last player's "Cancel" in a waiting room),
+    the sweep of old games (`prune`), quarantine, and the save of an older
+    game's new key all give the lock up around the call (`_unlocked`).
+    - A room being deleted is in `_closing` meanwhile: nobody reads it back,
+      and its code goes to no new game.
+    - A method that gives the lock up reads nothing it took before again
+      without looking: the rooms may have changed.
+    - `tests/test_repository.py` runs a store through every kind of storage
+      call on a repository that notes whether the lock was held: never.
   - The data is taken under the lock (`_snapshot`) and saved after it
     (`_write`), so storage never holds up other games.
   - Each file write uses its own temp file and an atomic replace.
@@ -624,7 +639,10 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   request as JSON data and returns JSON data, or raises `ApiError`, which
   carries:
   - a code that tells the app what to do (`outdated`: draw the new state;
-    `not_seated`: offer to rejoin; and so on);
+    `not_seated`: offer to rejoin; and so on). The code follows the kind of
+    the store's refusal (`rooms.NotFound`, `NotSeated`, `TryAgain`,
+    `TooFast`, `OutdatedPage`, `NotYours`; any other `RoomError` is
+    `refused`), never its words (`api._ROOM_ERRORS`, PR #87);
   - a message in the request's language.
 - `docs/API.md` is the protocol: every operation, the fields of a state, the
   errors, and the rules for versions. `tests/test_api.py` checks that it names
@@ -666,8 +684,9 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   rely on makes it 2, because apps on phones update slowly.
 - Over the network (`server/http.py`), from `streamlit run abaka_server.py`:
   - `POST /api/v1`: one request per call. A refusal comes with an HTTP status
-    that matches its code (404 `not_found`, 409 `outdated`, 422 `refused`,
-    429 `too_fast`...).
+    that matches its code (404 `not_found`, 403 `not_seated` and `not_yours`,
+    409 `outdated`, 422 `refused`, 429 `too_fast`...). Every code has its
+    status (a test compares the two lists).
   - `WS /api/v1/live`: requests as messages (with an `id` echoed in the
     answer), plus `watch`. A watched game's state is pushed when its `seen`
     changes, checked every 0.25 s. A push carries only new events and chat
@@ -720,6 +739,10 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   same device, `_render_local_game`) or the waiting room; `?room=` in the URL
   -> the invite page (which continues a same-device game at once); otherwise
   -> home. There is no sidebar.
+  - A game can go away while its page is drawn (its last player closed it, a
+    code update retired the store). `main()` catches the store's refusal
+    (`RoomError`): a game's page goes back to the start with a note, any
+    other page shows the note in place. Never a traceback (PR #87).
 - Languages: English and Russian. Code is written with English text wrapped in
   `t("...")`; `i18n.RU` holds the Russian versions, with the same
   `{placeholders}`.
@@ -853,13 +876,22 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   moves either: they take the lock and a seat check, no turn check, and
   change no version. Nor are `ask`, `answer` and `own`, about whose seat is
   whose.)
+- Storage is never called with the store's lock held (`RoomStore._unlocked`;
+  a move's own save is made after the lock, by `_write`). A call can be a
+  round trip to the database, and every other game would wait for it.
+- A refusal that a page or an app must tell from the others is a kind of
+  `RoomError` (a subclass in `abaka/rooms.py`), never recognised by its
+  words. Its text is still English in the code and Russian in `i18n.RU`
+  (`tests/test_i18n.py` finds every one).
+- `ruff check` passes (CI runs it first): no import or variable that nothing
+  uses, no name that does not exist, no syntax Python 3.8 lacks.
 - The game rules are the owner's own. Do not change them, or copy rule details
   from the upstream `abaka_cc` repo, unless the owner asks.
 
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1812,7 +1844,126 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       and no throw can be foreseen from the ones before.
     - The same for everyone: the website, the app and the computer player.
 
-## Status (2026-11-29)
+41. **A full test of the website and the apps again, and a review of the
+    code.** Done in PR #87 (Status has what was run and found).
+    > "run another full testing session of all the scenarios on the website.
+    > Also review the code, do we have only code we need? Is it all optimal?
+    > Would a principal architect approve it? If any of those are a "no",
+    > improve it." … "Both website and apps"
+    - Tested: every scenario of the website in a real browser (whole games on
+      one device, online, in a club and against the computer, at five screen
+      widths, in both languages), the app's web build in a browser, every
+      test on three Pythons with a real database, random games, the packages.
+    - Found and fixed, for players:
+      - "Cancel" in a waiting room, and the hourly clearing of old games,
+        made every other game wait for the database;
+      - after "Leave game", the game under "Continue a game" opened its
+        invite, with a second button to press; it opens the game now;
+      - the "?" hints of the Two pairs and Full house rows said the rules of
+        before items 19 and 20;
+      - a game closed at the very moment its invite was drawn showed an
+        error page.
+    - Improved in the code: refusals told apart by their kind, not their
+      words (one had no HTTP status: a seat asked for by another device);
+      code nothing used, removed; the invite page split into its screens; the
+      rules for fireworks and sparkles next to their words; the computer's
+      levels named in one place; the guides brought up to date; and CI now
+      fails on unused or undefined names.
+    - Left for the owner: whether the text version (`python -m abaka`) stays.
+      No test runs it.
+    - Found and left (Known issues): in a game, the first Escape closes the
+      Menu behind the rules and the second closes the rules.
+
+## Status (2026-12-04)
+
+- **A full test of the website and the apps, and a review of the code (owner:
+  "do we have only code we need? Is it all optimal? Would a principal
+  architect approve it?", "Both website and apps", Backlog item 41):** PR #87.
+  - Run on `main` before any change, all passing: every test on Python 3.13
+    (415; one test first ran out of time while another project loaded the
+    Mac, and passed alone), 3.9 and 3.8; 200 random games. The tests cover
+    90% of the Python code; the text version 0%.
+  - **The website walked in Chromium**, on a local server (Streamlit 1.67),
+    by a scratch script, seven scenarios:
+    - the home page in English and Russian at 1300, 1024, 768, 390 and 360px,
+      the rules, blank names;
+    - links that should open nothing: a code alone, a wrong key, a missing
+      game, a path and a script as `?room=`; a full code typed loosely;
+    - a club made, a whole game for two in it (90 turns), the ratings, the
+      player picker, back to the club;
+    - games for 3, 4 and 5 on one device: starting throws, picked dice, both
+      rerolls, the row differences, the chart, each carried on from its link
+      at five widths;
+    - a whole game against the Hard computer on a phone, "Play again" keeping
+      the level; Easy and Medium; two computers in Russian;
+    - an online game for three (a desktop, a phone, a tablet): leaving the
+      waiting room, the code typed, "Start now", picks and rerolls on the
+      other screens, aimed reactions, hostile chat text, a reload, a seat
+      moved to a laptop, a stranger refused, an absent host let in by the
+      table, "Continue a game";
+    - an online game for two played to its end (90 turns), English against
+      Russian: one trophy, the chat gone, "Play again" on both.
+    No error box, no page error, no sideways scrolling, nothing in the
+    server's log. Several of the script's own expectations were wrong (a
+    toast the site never had, a tap right after a seat changed hands); each
+    was checked against the site and this guide before the script was
+    corrected.
+  - **The apps**: the app's 51 tests (its API client against a real server
+    of this branch), typecheck, lint, and all nine flows of its web build in
+    Chromium. Its code was read for unused parts with the compiler
+    (`--noUnusedLocals --noUnusedParameters`) and two scans (exports nothing
+    imports, style rules no screen uses): none found. The app needed no
+    change: it tells refusals apart by their codes, which did not change.
+    Not run: the Android emulator (PR #85 played two whole games there six
+    days ago, and nothing the app runs changed since).
+  - **A database-backed server**: the database tests (23) on a throwaway
+    Postgres 16, and the website check on a server saving to it.
+  - **The packages**: no known vulnerability in `requirements.txt`
+    (`pip-audit`).
+  - **Found and fixed** (the Decision log has the reasoning):
+    - Four calls to storage were made with the store's lock held: deleting a
+      closed room ("Cancel" in a waiting room), the hourly sweep of expired
+      games, quarantine, and the save of an older game's new key. Every
+      game's moves and polls waited for the database meanwhile.
+    - After "Leave game", "Continue a game" on the home page opened the
+      game's invite, where "Continue as Ann" had to be pressed too.
+    - The row hints for Two pairs and Full house, and the engine's two
+      messages for them, said the rules of before PR #49 and PR #50.
+    - A game that went away while its invite, a club's page or the home page
+      was being drawn showed Streamlit's error box.
+    - Through the API, `not_yours` went out with HTTP 400; it is 403.
+  - **Changed in the code, nothing a player sees:**
+    - refusals are kinds of `RoomError` (`NotFound`, `NotSeated`,
+      `TryAgain`, `NotFinished`), and the API's code follows the kind;
+    - removed: unused imports and variables, `getattr` for attributes every
+      game has, a second copy of `player_name`, `RULES_MD`'s re-export, five
+      Russian texts nothing shows;
+    - the effect rules moved from `abaka/rooms.py` to `abaka/effects.py`;
+    - the computer's levels are named in `abaka/bot.py` alone;
+    - `_render_invite` is five functions, one per screen;
+    - README.md, README_MULTIPLAYER.md, DEPLOYMENT_GUIDE.md and
+      ui_components/README.md say what the site does now (full codes, seats
+      and devices, the computer, clubs, chat, the database);
+    - CI's first step is `ruff check`: unused and undefined names, and syntax
+      Python 3.8 lacks.
+  - 8 new tests, each failing without its change where there is one: 3 of
+    storage outside the lock (`test_repository.py`), the hints
+    (`test_owner_requests.py`), a refusal's code by its kind (`test_api.py`),
+    every code's HTTP status (`test_server.py`), a game gone while its invite
+    is drawn (`test_ui_notices.py`), "Continue a game" after leaving
+    (`test_seats.py`). The test of translated refusals now finds every
+    `RoomError` in the code, its defaults included.
+  - Checked after the changes: every Python test on 3.13 with Chromium and
+    Postgres (423, none skipped), 3.9 (421) and 3.8 (421); 60 random games;
+    the website check on both local servers; the walk again; the app's checks
+    above.
+  - Load-test row: no slowdown (25% CPU, 5.6 ms median poll, page run 93 ms).
+  - The live site was asleep when the round began (nobody had opened it for
+    days): a visit shows Streamlit's "This app has gone to sleep" page with a
+    button, and the site comes back after it is pressed.
+  - Found and left: Escape in the rules dialog of a game (Known issues).
+
+## Earlier status (2026-11-29)
 
 - **Dice from the operating system's random source (owner: "I want the
   distribution to be as similar to real dice throw as possible", "Yes please
@@ -2941,7 +3092,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** on Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #87: 423 on Python 3.13 with a test database and Chromium, none skipped; 421 on 3.9 and on 3.8, where 22 and 79 are skipped. PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3125,9 +3276,14 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
   that waits for it to wake up (about a second, not measured on the live
   app).
 - Online players coming back in a new session (a reload, or a session
-  dropped after more than 6 hours) land on the invite page and tap their
-  name. The seat token is kept out of the URL, so a copied address bar
-  never hands over a seat.
+  dropped after more than 6 hours) are back in their seat by themselves on
+  the same browser (PR #82); from another device they ask to be let in. The
+  seat token is kept out of the URL, so a copied address bar never hands
+  over a seat.
+- The live site sleeps when nobody has opened it for some days (Streamlit
+  Community Cloud). The next visitor gets "This app has gone to sleep" and a
+  button to wake it (seen 2026-12-04). A host of our own does not sleep
+  (Backlog item 25, B1).
 - Streamlit Cloud sometimes does not pick up a merge for a long time (PR #20,
   2026-11-16). "Reboot app" in the Cloud dashboard pulls the latest `main`.
 - Changes to `.streamlit/config.toml` apply differently:
@@ -3220,7 +3376,17 @@ From the architecture review (details and file:line in
     the winner;
   - a row name it does not know is answered with the bare name
     (`Error: 'SCHOOL 9'`).
-  Whether the text version stays is an open decision (Backlog item 11).
+  Whether the text version stays is an open decision (Backlog item 11). No
+  test runs `abaka/cli.py`, `render.py` or `main.py` (2026-12-04).
+- From the review of 2026-12-04 (Backlog item 41), left as they are (the
+  Decision log says why):
+  - In a game, the first Escape in the rules dialog closes the Menu behind
+    it, and the second the rules. The X and a click beside it work at once.
+  - `abaka/rooms.py` (about 1,450 lines) and `abaka_ui.py` (about 1,050)
+    are large; `build_scoreboard_html` is one long function.
+  - No type checker runs in CI.
+  - The clubs' store still talks to storage with its own lock held: a slow
+    database holds up club pages, never a game.
 - (Fixed in PR #32: Streamlit was unpinned and there was no CI. Expired and
   unreadable save files are deleted or quarantined since PR #30.)
 
@@ -3232,6 +3398,109 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-04: a full test of the website, and a review of the code (Claude Code, PR #87)**
+
+- The owner: "run another full testing session of all the scenarios on the
+  website. Also review the code, do we have only code we need? Is it all
+  optimal? Would a principal architect approve it? If any of those are a
+  "no", improve it."
+- The three questions, answered after reading every module and measuring
+  (unused names with ruff and vulture, the tests' coverage, the load test):
+  - **Only code we need?** Nearly. Found and removed: imports and variables
+    nothing used, lookups for attributes every game has had for weeks
+    (`getattr(engine, "last_move", None)`), a second copy of a small function,
+    the computer's levels named in two modules with a test to keep them equal,
+    five Russian texts whose English is no longer shown. Not removed: the text
+    version (`python -m abaka`: `abaka/cli.py`, `render.py`, `main.py`), which
+    no test runs. Whether it stays is the owner's decision (Backlog item 11).
+  - **Optimal?** For what it runs on, yes, with one exception, now fixed. A
+    page run is about 3 ms of the game's code in Streamlit's 90, a poll about
+    1 µs in the store, a move's save about 1 ms. The exception: four calls to
+    storage were still made with the store's lock held (below).
+  - **Would a principal architect approve?** The design, yes: the game without
+    its page in `abaka/`, one store behind one lock with copy-on-write games,
+    a repository behind it, one API for apps, tests in a real browser before
+    every merge. What such a review would send back, and what was done:
+    - a lock held across a database call: fixed;
+    - error codes found by matching a message's words: now by the refusal's
+      kind;
+    - a 130-line function with five screens in it (`_render_invite`): split
+      into its screens;
+    - game rules inside the store (which throw brings fireworks): moved to
+      `abaka/effects.py`, next to their words;
+    - nothing in CI to keep unused code out: `ruff check` now runs there.
+- **Storage with the lock held.** PR #79 took the read of a saved game out of
+  the lock. Four calls were left inside it: deleting a closed room, the hourly
+  sweep of expired games, quarantine, and the one save of an older game's new
+  key. With Neon each is a round trip of about 40 ms, or seconds when Neon
+  has to wake up, and every game's moves and polls waited for it. The first
+  is the easy one to meet: "Cancel" in a waiting room.
+  - One way for all of them: `_unlocked()` gives the lock up around the call.
+    A second lock for storage, or a thread that deletes in the background,
+    would each be one more thing to reason about; the store already had the
+    pattern for reads.
+  - What giving the lock up needs: a room being deleted must not be read
+    back in the gap (`_closing`), and its code must not go to a new game.
+    The sweep tidies memory first, in one go under the lock, and talks to
+    storage afterwards.
+  - A test runs a store through every kind of storage call on a repository
+    that notes whether the lock was held.
+- **Refusals by kind.** `api.py` chose an app's error code by looking the
+  message's English text up in a table. A reworded message would have turned
+  `not_found` into `refused` without any test noticing, and `rematch`
+  compared a message to know that a game was not over. The store now raises
+  `NotFound`, `NotSeated`, `TryAgain` and `NotFinished`, next to the kinds
+  it already had. The messages and their Russian are unchanged.
+  - Found with it: `not_yours` (a seat asked for by another device, PR #82)
+    had no HTTP status and went out as 400. It is 403, with `not_seated`. A
+    test now compares the list of codes with the list of statuses.
+- **A game that goes away while its page is drawn.** A page checks that a
+  game opens and then reads it; between the two the last player can close
+  it, or a code update can retire the store. The game's own page already
+  went back to the start with a note. The invite, a club's page and the home
+  page showed Streamlit's error box instead. `main()` now catches the
+  store's refusal for them too.
+- **The hints of two rows said the rules of before items 19 and 20**: "Two
+  different pairs" (four of a kind counts since PR #49) and "Three of one
+  number and two of another" (five of a kind counts since PR #50). They are
+  the small "?" texts of the board's rows, and the engine's two messages for
+  a refused move said the same. No rule changed: the words follow the rules.
+- **What was left, on purpose:**
+  - `abaka/rooms.py` is about 1,450 lines and `abaka_ui.py` about 1,050.
+    The store's methods share one lock and one set of invariants; cutting
+    the class into files by topic (seats, the computer, the chat) would
+    spread those over several files without making any of them simpler. The
+    one part that was no store business, the effect rules, moved out. The
+    website's pages are to be replaced by the app's web build (Backlog
+    item 25, B1), so only its worst function was split.
+  - `build_scoreboard_html` is long and branchy: it was tuned for speed in
+    PR #46 and checked byte for byte; it builds one table.
+  - One process and one lock: the known next stage (Backlog item 11, Stage 3).
+  - No type checker in CI: the code has type hints but was never checked
+    with one; turning one on is a pull request of its own.
+- `ruff check` in CI checks only what is certainly wrong or unused (pyflakes,
+  syntax errors, with Python 3.8 as the target). No style rules: a style
+  check would rewrite most files for nothing a player sees.
+- The walk of the site was a scratch script, as in PR #79; `tools/website_check.py`
+  stays the check that runs in CI and on the live app.
+- **"Continue a game" after "Leave game".** A session that left or lost a
+  game does not go back to its seat by itself (`ss.left_rooms`, PR #82): two
+  tabs of one browser would take the seat from each other for ever. But a
+  tap on the game's own button on the home page is the player asking for it,
+  so that tap takes the game off the list. Found by the walk: the script
+  expected to be in the game, and was on the invite.
+- **The apps** ("Both website and apps"). The app was tested as CI tests it,
+  on this branch's server, and read for unused code. Nothing to change: it is
+  a thin client, and what changed on the server (how a refusal's code is
+  found) keeps every code it relies on. The one new status, 403 for
+  `not_yours`, is HTTP only; the app speaks over the live connection, where
+  the code alone travels.
+- **Left as it is: Escape in the rules of a game.** The rules open from a
+  button inside the Menu, and Streamlit keeps the Menu open under the dialog,
+  so the first Escape closes the Menu and the second the rules. The dialog's
+  X and a click beside it close it at once. Moving the button out of the
+  Menu would cost a place in the game's top bar on a phone.
 
 **2026-11-29: dice from the operating system (Claude Code, PR #86)**
 

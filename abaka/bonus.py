@@ -1,7 +1,6 @@
 from __future__ import annotations
-from typing import List
 from .models import Category, SCHOOL_NUMBERS
-from .constants import SCHOOL_CATS, COMBO_CATS
+from .constants import COMBO_CATS
 
 def after_record(engine, category: Category, slot_index: int) -> None:
     _check_row_bonus(engine, engine.current, category)
@@ -23,12 +22,12 @@ def _check_row_bonus(engine, player_idx: int, category: Category) -> None:
         num = SCHOOL_NUMBERS[category]
         # Paying from the school balance ("minus") in this row gave the bonus up (owner, 2026-11-16);
         # the bonus cell was crossed out at that moment (school.py).
-        blocked = getattr(engine, "row_bonus_blocked", {}).get((player_idx, category), False)
+        blocked = engine.row_bonus_blocked.get((player_idx, category), False)
         val = 'X' if blocked else num * 3
         if p.table[category][3] is None:
             p.table[category][3] = val
     else:
-        blocked = getattr(engine, "row_bonus_blocked", {}).get((player_idx, category), False)
+        blocked = engine.row_bonus_blocked.get((player_idx, category), False)
         row = p.table[category][:3]
         if blocked or any(v == 'X' for v in row):
             val = 'X'

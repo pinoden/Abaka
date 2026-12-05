@@ -8,7 +8,10 @@ What the web page shares with the apps for phones lives in the game package:
   score, by trying the move on a copy of the game;
 - `abaka/i18n.py` holds the texts in English and Russian: `t("...")`, plurals,
   error messages, and `md()` for names in Markdown;
-- `abaka/api.py` gives the game to apps as JSON (`docs/API.md`).
+- `abaka/api.py` gives the game to apps as JSON (`docs/API.md`);
+- what the page says about a turn, the races, the standings, reactions and the
+  rules comes from `abaka/turns.py`, `races.py`, `standings.py`, `effects.py`
+  and `rules.py`, so the apps say the same.
 
 | Module | What it does |
 |---|---|
@@ -16,8 +19,13 @@ What the web page shares with the apps for phones lives in the game package:
 | `dice.py` | The five dice as tappable buttons drawn with CSS, the roll animation and the two Reroll buttons |
 | `move_selection.py` | Score / Cross out switch, the list of possible rows with their scores, the confirm button |
 | `actions.py` | What the game buttons do when clicked (`on_click` callbacks): make the move, keep a refusal to show once |
-| `scoreboard.py` | The score table, including the preview of the picked move |
-| `rules.py` | "How to play" text and dialog, in English and Russian |
+| `scoreboard.py` | The score table, including the preview of the picked move and the column of row differences |
+| `chart.py` | The chart of the scores by move, under the board |
+| `races.py` | The races for the shared bonuses, at the foot of the play card |
+| `effects.py` | Reactions (buttons, bubbles) and celebrations (fireworks, sparkles, tears) |
+| `chat.py` | The chat card of an online game |
+| `device.py` | Which browser this is: the secret that holds its seats, kept in the browser's local storage |
+| `rules.py` | The "How to play" dialog (its text is `abaka/rules.py`) |
 | `style.py` | Page CSS, dice artwork (SVG), small HTML helpers |
 
 ## How styling works

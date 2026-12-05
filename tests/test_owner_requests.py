@@ -54,6 +54,25 @@ class TestAbakaAsFullHouseAndPairs(unittest.TestCase):
         self.assertEqual(score_category(dice(5, 5, 5, 2, joker=4), Category.PAIR), 10)  # three of a kind
 
 
+class TestRowHintsFollowTheRules(unittest.TestCase):
+    """
+    The hint on a row's name (the board's tooltip, the API's rows) still said "Two different
+    pairs", and left five of a kind out of Full house, after the two rules above (found in the
+    review of 2026-12-04).
+    """
+
+    def test_the_hints_name_what_the_rows_take(self):
+        from abaka.i18n import set_language
+        from abaka.moves import row_hint
+        self.addCleanup(set_language, "en")
+        for lang, four, five in (("en", "four of a kind", "five of a kind"), ("ru", "каре", "пять одинаковых")):
+            set_language(lang)
+            self.assertIn(four, row_hint(Category.TWO_PAIRS))
+            self.assertIn(five, row_hint(Category.FULL))
+            self.assertNotIn("different", row_hint(Category.TWO_PAIRS))
+            self.assertNotIn("разные", row_hint(Category.TWO_PAIRS))
+
+
 class TestSchoolBonusAfterPaying(unittest.TestCase):
     """
     Owner's rule (2026-11-16, reversing the 2026-11-15 decision): paying from the balance

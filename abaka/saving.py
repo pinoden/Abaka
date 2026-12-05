@@ -56,16 +56,16 @@ def engine_to_data(g: GameEngine) -> Dict[str, Any]:
         "row_bonus_blocked": [[player, cat.name] for (player, cat), blocked in g.row_bonus_blocked.items()
                               if blocked],
         "last_move": [g.last_move[0], g.last_move[1].name, g.last_move[2]] if g.last_move else None,
-        "throw_round": list(getattr(g, "throw_round", [])),
-        "throw_round_no": getattr(g, "throw_round_no", 1),
+        "throw_round": list(g.throw_round),
+        "throw_round_no": g.throw_round_no,
         "starting_throws": [
             {"round": t["round"], "player": t["player"], "dice": [list(face) for face in t["dice"]],
              "total": t["total"]}
-            for t in getattr(g, "starting_throws", [])
+            for t in g.starting_throws
         ],
-        "first_player": getattr(g, "first_player", None),
-        "score_history": [[moves, list(totals)] for moves, totals in getattr(g, "score_history", ())],
-        "last_dice": [[value, bool(joker)] for value, joker in getattr(g, "last_dice", ())],
+        "first_player": g.first_player,
+        "score_history": [[moves, list(totals)] for moves, totals in g.score_history],
+        "last_dice": [[value, bool(joker)] for value, joker in g.last_dice],
     }
 
 

@@ -31,15 +31,17 @@ import sys
 import threading
 import time
 import unicodedata
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import unquote
-from typing import Any, Dict, List, Optional, Sequence, Union
+from typing import Any, Dict, List, Optional, Sequence, Set, Union
 
+from . import bot
+from .effects import celebration
 from .engine import GameEngine
 from .models import Category
 from .repository import FileRepository
 from .saving import engine_from_data, engine_to_data
-from .scoring import is_royal_full, score_category
 
 # No 0/O or 1/I, so codes are easy to read aloud and type.
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -63,23 +65,16 @@ DISK_SWEEP_EVERY_SECONDS = 60 * 60    # expired files are deleted this often
 RESULTS_KEPT = 100                    # finished games a room remembers for its running score
 
 # Reactions players send each other in an online game, and the effects everyone sees
-# after a great throw or a bonus. Both live in the room's memory only (never saved).
+# after a great throw or a bonus (abaka/effects.py says which). Both live in the room's
+# memory only (never saved).
 REACTIONS = ("lucky", "mrlucky", "nice", "wow", "ouch", "hurry", "gg", "haha", "fire",
              "argh", "seriously", "unfair", "clown")
 REACTION_EVERY_SECONDS = 2.0          # one reaction per seat this often
 EVENTS_KEPT = 20                      # recent reactions and effects a room keeps for the pages
-# Effects, shown on every screen as the dice land (owner, 2026-11-19; see _celebration).
-GRAND_FIREWORKS = "grand_fireworks"   # Abaka or the royal full house on the first roll
-FIREWORKS = "fireworks"               # Abaka or the royal full house after a reroll
-SPARKLES = "sparkles"                 # a straight, full house or four of a kind on the first roll; a bonus earned
-TEARS = "tears"                       # Abaka or the royal full house with its row already full (a tester, 2026-11-26)
 CHAT_KEPT = 50                        # chat messages a room keeps (memory only; deleted when the game ends)
 MAX_MESSAGE_LENGTH = 200
 MESSAGES_PER_WINDOW = 3               # a player may send this many messages...
 MESSAGE_WINDOW_SECONDS = 3.0          # ...in this many seconds (about one a second, a short burst allowed)
-# Thrown on the first roll, these bring sparkles. When the dice make more than one (a wild joker),
-# the banner names the first in this list.
-_SPARKLE_HITS = (Category.KARE, Category.FULL, Category.LARGE_STRAIGHT, Category.SMALL_STRAIGHT)
 _CODE_PATTERN = re.compile("^[%s]{%d}$" % (CODE_ALPHABET, CODE_LENGTH))
 _KEY_PATTERN = re.compile("^[%s]{%d}$" % (CODE_ALPHABET, KEY_LENGTH))
 _UNCHECKED = object()  # RoomStore._get: the caller already holds a seat, no key needed
@@ -93,10 +88,10 @@ COMPUTER_PACE_SECONDS = 1.0
 COMPUTER_REST_PACES = 2.5
 COMPUTER_BUSY_SECONDS = 10.0          # a step being worked out; another poll may take over after this
 _COMPUTER = object()                  # the "token" the store plays a computer seat with (never a string)
-# How well the computer plays (owner, Backlog item 34); abaka/bot.py says how each level thinks.
-# A game made without a level, or saved before there were levels, plays the last one.
-COMPUTER_LEVELS = ("easy", "medium", "hard")
-COMPUTER_LEVEL = "hard"
+# How well the computer plays (owner, Backlog item 34): abaka/bot.py names the levels and says how
+# each thinks. A game made without a level, or saved before there were levels, plays COMPUTER_LEVEL.
+COMPUTER_LEVELS = bot.LEVELS
+COMPUTER_LEVEL = bot.DEFAULT_LEVEL
 # A seat belongs to the device that took it (owner, Backlog item 37). Another device gets it only
 # when it is let in: by the seat's own device while that is here, by another player once it is not.
 SEAT_HERE_SECONDS = 20.0              # a seat's device is "here" this long after its page last checked the game
@@ -108,7 +103,36 @@ log = logging.getLogger("abaka")
 
 
 class RoomError(ValueError):
-    """A request the room refused; the message is safe to show to the player."""
+    """
+    A request the room refused; the message is safe to show to the player. What a caller does
+    about a refusal depends on its class (the ones below), never on the words of its message:
+    the API's error codes come from them (abaka/api.py).
+    """
+
+
+class NotFound(RoomError):
+    """No game with this code, or the key given with it is wrong: the two are told alike."""
+
+    def __init__(self, message: str = "Game not found. Check the code, or ask for a new invite.") -> None:
+        super().__init__(message)
+
+
+class NotSeated(RoomError):
+    """The token holds no seat in this game (the seat was taken back on another device)."""
+
+    def __init__(self, message: str = "You are not seated in this game.") -> None:
+        super().__init__(message)
+
+
+class TryAgain(RoomError):
+    """The server cannot take the request just now (a code update, no room left): later it can."""
+
+
+class NotFinished(RoomError):
+    """A new game was asked for at a table whose game is still being played."""
+
+    def __init__(self, message: str = "The current game is not finished yet.") -> None:
+        super().__init__(message)
 
 
 class TooFast(RoomError):
@@ -378,6 +402,7 @@ class RoomStore:
         self._lock = threading.Lock()
         self._rooms: Dict[str, _Room] = {}
         self._closed = 0  # counts rooms deleted for good (_unsave)
+        self._closing: Set[str] = set()  # their codes, while storage is deleting them
         self._retired = False
         self.starting_throw = starting_throw
         self.on_game_over = on_game_over
@@ -678,7 +703,7 @@ class RoomStore:
         with self._lock:
             room = self._get(code)
             if token not in room.tokens:
-                raise RoomError("You are not seated in this game.")
+                raise NotSeated()
             me = room.tokens.index(token)
             now = time.time()
             room.here[me] = now
@@ -821,7 +846,6 @@ class RoomStore:
         Before a reroll it first shows the dice it will roll again (a step of its own, not a
         move). True if it did something.
         """
-        from . import bot  # here: its tables are made only once someone plays the computer
         done, step = False, None
         try:
             if plan is not None:
@@ -931,7 +955,7 @@ class RoomStore:
         with self._lock:
             room = self._get(code)
             if token not in room.tokens:
-                raise RoomError("You are not seated in this game.")
+                raise NotSeated()
             if room.local:
                 return  # everyone shares one screen
             seat = room.tokens.index(token)
@@ -958,7 +982,7 @@ class RoomStore:
         with self._lock:
             room = self._get(code)
             if token not in room.tokens:
-                raise RoomError("You are not seated in this game.")
+                raise NotSeated()
             if room.local:
                 return  # everyone shares one screen
             if room.engine is None:
@@ -991,9 +1015,9 @@ class RoomStore:
         with self._lock:
             room = self._get(code)
             if token not in room.tokens:
-                raise RoomError("You are not seated in this game.")
+                raise NotSeated()
             if room.engine is None or not room.engine.is_game_over():
-                raise RoomError("The current game is not finished yet.")
+                raise NotFinished()
             room.games_played += 1
             room.engine = _new_engine(room, self.starting_throw)
             room.events, room.chat = [], []  # last_event_id stays, so ids keep growing
@@ -1012,7 +1036,7 @@ class RoomStore:
             if room.engine is None or room.engine.current not in room.computers:
                 raise RoomError("It is not your turn.")
         elif token not in room.tokens:
-            raise RoomError("You are not seated in this game.")
+            raise NotSeated()
         if expected_version is not None and room.version != expected_version:
             raise OutdatedPage("This page was out of date, so the move was not made.")
         if room.engine is None:
@@ -1039,7 +1063,7 @@ class RoomStore:
             room.picked, room.rerolled = (), ()
             if after is not None:
                 after(room)
-            effect = _celebration(before, engine)
+            effect = celebration(before, engine)
             if effect is not None:
                 room.add_event(effect)
             finished = None
@@ -1098,10 +1122,10 @@ class RoomStore:
         codes and keys tells nothing about which games there are.
         """
         if self._retired:
-            raise RoomError("The app was just updated. Please try again.")
+            raise TryAgain("The app was just updated. Please try again.")
         room = self._room(code)
         if room is None or (key is not _UNCHECKED and not _key_matches(room, key)):
-            raise RoomError("Game not found. Check the code, or ask for a new invite.")
+            raise NotFound()
         return room
 
     def _room(self, code: str) -> Optional[_Room]:
@@ -1120,18 +1144,26 @@ class RoomStore:
             room.last_seen = time.time()
         return room
 
-    def _read_saved(self, code: str) -> Optional[dict]:
+    @contextmanager
+    def _unlocked(self):
         """
-        A saved room's data, read with the store's lock released: a look at a game that is not
-        in memory (a mistyped or guessed code too) is a round trip to the database, longer when
-        it has to wake up, and every other game's moves and polls would wait for it. Call with
-        the lock held; it is held again on return, and the rooms may have changed meanwhile.
+        Storage is never waited for with the store's lock held. A call to it can be a round
+        trip to the database, longer when the database has to wake up, and every other game's
+        moves and polls would wait for it. So a method that holds the lock gives it up around
+        the call: the lock is held again afterwards, and the rooms may have changed meanwhile.
+        (A move's own save needs none of this: it is made after the lock, by _write.)
         """
         self._lock.release()
         try:
-            return self._repository.load(code)
+            yield
         finally:
             self._lock.acquire()
+
+    def _read_saved(self, code: str) -> Optional[dict]:
+        """A saved room's data. A look at a game that is not in memory (a mistyped or guessed
+        code too) is a read from storage: with the lock released (_unlocked)."""
+        with self._unlocked():
+            return self._repository.load(code)
 
     @staticmethod
     def _seat(room: _Room, name: str, device: Optional[str] = None) -> str:
@@ -1142,18 +1174,15 @@ class RoomStore:
         return token
 
     def _new_code(self) -> str:
-        """A code no room has, in memory or saved. Asks the repository with the lock released, like _read_saved."""
+        """A code no room has, in memory or saved. Asks the repository with the lock released (_unlocked)."""
         while True:
             code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
-            if code in self._rooms:
+            if code in self._rooms or code in self._closing:
                 continue
             if self._repository is None:
                 return code
-            self._lock.release()
-            try:
+            with self._unlocked():
                 free = self._repository.claim(code)
-            finally:
-                self._lock.acquire()
             if free and code not in self._rooms:  # not taken by another new game meanwhile
                 return code
 
@@ -1161,24 +1190,26 @@ class RoomStore:
         """Before a new room: let unused rooms go; without a repository, refuse past the cap."""
         self._sweep()
         if self._repository is None and len(self._rooms) >= MAX_ROOMS_IN_MEMORY:
-            raise RoomError("The server is busy right now. Please try again later.")
+            raise TryAgain("The server is busy right now. Please try again later.")
 
     def _sweep(self, force: bool = False) -> None:
         """
         At most once a minute: drop expired rooms (from the repository too); with a
         repository, let rooms nobody has looked at for a while leave memory (they stay
         saved), and keep at most MAX_ROOMS_IN_MEMORY. Once an hour, delete expired rooms
-        that are not in memory from the repository.
+        that are not in memory from the repository. Call with the lock held: memory is
+        tidied first, then storage, with the lock released while it answers (_unlocked).
         """
         now = time.time()
         if not force and now - self._last_sweep < SWEEP_EVERY_SECONDS:
             return
         self._last_sweep = now
         cutoff = now - ROOM_TTL_SECONDS
+        expired = []
         for code, room in list(self._rooms.items()):
             if room.updated_at < cutoff:
                 del self._rooms[code]
-                self._unsave(code)
+                expired.append(code)
                 continue
             if self._repository is None:
                 continue
@@ -1193,9 +1224,15 @@ class RoomStore:
             for _, code in quiet[:len(self._rooms) - MAX_ROOMS_IN_MEMORY]:
                 del self._rooms[code]
                 self._count("left memory")
+        for code in expired:
+            self._unsave(code)
         if self._repository is not None and (force or now - self._last_disk_sweep > DISK_SWEEP_EVERY_SECONDS):
             self._last_disk_sweep = now
-            self._repository.prune(cutoff, keep=set(self._rooms))
+            # A room that comes into memory meanwhile is safe: storage deletes only what was
+            # saved before the cutoff, and such a room is never loaded (_load_room).
+            keep = set(self._rooms)
+            with self._unlocked():
+                self._repository.prune(cutoff, keep=keep)
 
     # ----- saving (through the repository) -----
     def _snapshot(self, room: _Room):
@@ -1228,10 +1265,20 @@ class RoomStore:
                 self._saves[2] = max(self._saves[2], took)
 
     def _unsave(self, code: str) -> None:
-        """Delete a room for good: a late save of it is refused."""
+        """
+        Delete a room for good: a late save of it is refused. Call with the lock held and the
+        room out of memory already. Storage deletes it with the lock released (_unlocked);
+        until it has, the code is in _closing, so nobody reads the room back (_load_room).
+        """
         self._closed += 1  # data of it read a moment ago must not bring it back (_load_room)
-        if self._repository is not None:
-            self._repository.delete(code)
+        if self._repository is None:
+            return
+        self._closing.add(code)
+        try:
+            with self._unlocked():
+                self._repository.delete(code)
+        finally:
+            self._closing.discard(code)
 
     def _clean_up_at_start(self) -> None:
         """Leftovers of writes a crash interrupted, and rooms that expired."""
@@ -1245,9 +1292,11 @@ class RoomStore:
         Load a saved room into memory. Data the store cannot use is quarantined. The data is
         read without the lock (_read_saved), so afterwards the room may be in memory already
         (another page loaded it: that one is the game), and if a room was closed meanwhile the
-        data may be of that room, so it is read again.
+        data may be of that room, so it is read again. A room being deleted is not read at all.
         """
         while True:
+            if code in self._closing:
+                return None
             closed = self._closed
             data = self._read_saved(code)
             if self._retired:
@@ -1261,7 +1310,8 @@ class RoomStore:
         try:
             room = _Room.from_data(data)
         except (ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
-            self._repository.quarantine(code, e)
+            with self._unlocked():
+                self._repository.quarantine(code, e)
             return None
         if room.code != code:
             return None
@@ -1273,9 +1323,13 @@ class RoomStore:
         if data.get("key") != room.key:
             # Saved before games had keys: keep the key it got now, or the next load would make
             # another and its players' links would stop working. A newer version, or the save is
-            # refused. Under the lock, once per such game.
+            # refused. Once per such game. The room is in memory by now, so no other page loads
+            # it meanwhile; a move made meanwhile is a newer version still, and carries the key.
             room.version += 1
-            self._write(self._snapshot(room))
+            pending = self._snapshot(room)
+            with self._unlocked():
+                self._write(pending)
+            return room if self._rooms.get(code) is room else None  # None if its last player left it meanwhile
         return room
 
 
@@ -1347,69 +1401,6 @@ def _new_engine(room: _Room, starting_throw: bool) -> GameEngine:
         # Without the starting throw, alternate who goes first from one game to the next.
         engine.current = room.games_played % len(room.names)
     return engine
-
-
-def _celebration(before: GameEngine, after: GameEngine) -> Optional[dict]:
-    """
-    The effect every player sees after this move, if it earned one (owner, 2026-11-19):
-
-    - a throw shows what the dice make, as they land, whatever the player then writes:
-      Abaka or the royal full house (1-1-1-2-2) bring fireworks, bigger on the first roll;
-      a straight, a full house or four of a kind on the first roll bring sparkles;
-    - but only a combination the thrower can still write counts: Abaka needs a free cell in
-      the Abaka row, the royal full house one in Full house, and so on. Abaka or the royal
-      full house with its row already full brings tears instead (a tester, 2026-11-26:
-      "fireworks are out of place, or they need crying added");
-    - a move that earns its player a row or column bonus brings sparkles.
-
-    `before` is the game as it was before the move (installed engines never change). The
-    starting throw brings nothing: it is not a turn and never scores.
-    """
-    if after.dice:  # only a roll or a reroll leaves dice on the table; a written move clears them
-        return _throw_effect(after)
-    if after.last_move is not None and after.last_move != before.last_move:
-        return _bonus_effect(before, after, after.last_move[0])
-    return None
-
-
-def _throw_effect(engine: GameEngine) -> Optional[dict]:
-    dice, first, seat = engine.dice, engine.first_roll, engine.current
-    table = engine.players[seat].table
-
-    def room_for(category: Category) -> bool:
-        return any(value is None for value in table[category][:3])
-
-    big = [what for what, category, made in (("ABAKA", Category.ABAKA, score_category(dice, Category.ABAKA)),
-                                             ("ROYAL", Category.FULL, is_royal_full(dice)))
-           if made and room_for(category)]
-    if big:
-        return {"kind": "effect", "effect": GRAND_FIREWORKS if first else FIREWORKS, "seat": seat,
-                "what": big[0], "first": first}
-    if score_category(dice, Category.ABAKA) or is_royal_full(dice):
-        # Thrown, with nowhere to write it.
-        return {"kind": "effect", "effect": TEARS, "seat": seat,
-                "what": "ABAKA" if score_category(dice, Category.ABAKA) else "ROYAL", "first": first}
-    hit = next((c for c in _SPARKLE_HITS if room_for(c) and score_category(dice, c)), None) if first else None
-    if hit is None:
-        return None
-    return {"kind": "effect", "effect": SPARKLES, "seat": seat, "what": hit.name, "first": True}
-
-
-def _bonus_effect(before: GameEngine, after: GameEngine, seat: int) -> Optional[dict]:
-    """Sparkles for the row and column bonuses this move earned the player (a crossed-out bonus earns none)."""
-    old, new = before.players[seat], after.players[seat]
-    rows = [(category.name, new.table[category][3]) for category in Category
-            if old.table[category][3] is None and _points(new.table[category][3])]
-    columns = [(col, value) for col, value in enumerate(new.column_bonus)
-               if old.column_bonus[col] is None and _points(value)]
-    if not rows and not columns:
-        return None
-    return {"kind": "effect", "effect": SPARKLES, "seat": seat, "what": "BONUS",
-            "rows": rows, "columns": columns}
-
-
-def _points(value) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _require_rolled(engine: GameEngine) -> None:

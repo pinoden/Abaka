@@ -18,10 +18,10 @@ from typing import Optional
 
 from .i18n import and_join, t
 from .models import Category
-from .moves import ROW_ORDER, row_name
+from .effects import COLUMNS
+from .moves import row_name
 
 SHARED_COLUMNS = (0, 1)  # column III is each player's own (bonus.py)
-COLUMN_NAMES = ("I", "II", "III")
 ROWS = len(Category)  # cells in a column
 
 
@@ -41,7 +41,7 @@ def bonus_races(engine, me: Optional[int]) -> Optional[dict]:
     - `title` and `heads` (one per seat) label the columns' table, and `note` explains a
       crossed-out bonus when one is shown.
     """
-    if getattr(engine, "choosing_first_player", False) or engine.is_game_over():
+    if engine.choosing_first_player or engine.is_game_over():
         return None
     players = engine.players
     columns = []
@@ -52,7 +52,7 @@ def bonus_races(engine, me: Optional[int]) -> Optional[dict]:
         can_earn = [p.column_bonus[col] is None for p in players]
         if not any(can_earn) or all(n == ROWS for n in left):
             continue
-        columns.append({"column": col, "label": t("Column {n}", n=COLUMN_NAMES[col]),
+        columns.append({"column": col, "label": t("Column {n}", n=COLUMNS[col]),
                         "left": left, "open": can_earn})
 
     rows = []
@@ -91,8 +91,7 @@ def _row_race(engine):
     """
     if engine.last_move is None:
         return None
-    mover, category, _slot = engine.last_move
-    cat = category if isinstance(category, Category) else Category[category]
+    mover, cat, _slot = engine.last_move
     if engine.row_bonus_claimed.get(cat):
         return None
     players = engine.players
@@ -110,4 +109,4 @@ def _names(players, seats, me: Optional[int]) -> str:
     return and_join(t("you") if i == me else players[i].name for i in ordered)
 
 
-__all__ = ["COLUMN_NAMES", "SHARED_COLUMNS", "bonus_races"]
+__all__ = ["SHARED_COLUMNS", "bonus_races"]

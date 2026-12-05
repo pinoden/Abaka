@@ -135,7 +135,7 @@ class TestTurns(unittest.TestCase):
         store = RoomStore(starting_throw=False)
         code, host = store.create("Ann")
         seen = {store.version(code)}
-        guest = store.join(code, "Bob", store.view(code).key)
+        store.join(code, "Bob", store.view(code).key)
         seen.add(store.version(code))
         store.roll(code, host)
         seen.add(store.version(code))
@@ -239,7 +239,7 @@ class TestMorePlayers(unittest.TestCase):
         bob = store.join(code, "Bob", store.view(code).key)
         with self.assertRaises(RoomError):
             store.start_now(code, bob)  # only the creator
-        cy = store.join(code, "Cy", store.view(code).key)
+        store.join(code, "Cy", store.view(code).key)
         store.start_now(code, ann)
         view = store.view(code)
         self.assertTrue(view.started)

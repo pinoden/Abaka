@@ -11,7 +11,7 @@ from pathlib import Path
 
 from abaka.models import Category
 from abaka.rooms import RoomStore
-from abaka import i18n
+from abaka import i18n, rooms
 from abaka.i18n import RU, error, players_count, reroll_dice, rerolls_left, set_language, t
 from abaka.moves import ROW_HINTS, _COMBO_NAMES, Move, row_hint, row_name
 
@@ -59,8 +59,15 @@ class TestRussianText(unittest.TestCase):
 
     def test_room_errors_are_translated(self):
         source = (ROOT / "abaka" / "rooms.py").read_text(encoding="utf-8")
-        messages = set(re.findall(r'RoomError\("([^"{]+)"\)', source))
-        self.assertGreater(len(messages), 10)
+        # Every kind of refusal (RoomError and its subclasses), raised with its words or with
+        # the words its class gives it.
+        kinds = "|".join(name for name, kind in vars(rooms).items()
+                         if isinstance(kind, type) and issubclass(kind, rooms.RoomError))
+        messages = set(re.findall(r'(?:%s)\("([^"{]+)"\)' % kinds, source))
+        messages |= set(re.findall(r'message: str = "([^"{]+)"', source))
+        self.assertGreater(len(messages), 30)
+        for kind in (rooms.NotFound, rooms.NotSeated, rooms.NotFinished):
+            self.assertIn(str(kind()), messages)
         set_language("ru")
         for message in messages:
             self.assertNotEqual(error(message), message, message)

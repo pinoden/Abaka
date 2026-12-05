@@ -154,7 +154,7 @@ class TestAnotherRepository(unittest.TestCase):
 
 
 class SlowRepository(MemoryRepository):
-    """Storage that answers when told to, like a database waking up: load() and claim() wait."""
+    """Storage that answers when told to, like a database waking up: its calls wait."""
 
     def __init__(self):
         super().__init__()
@@ -175,6 +175,51 @@ class SlowRepository(MemoryRepository):
     def claim(self, code):
         self._wait("*" if "*" in self.slow else None)
         return super().claim(code)
+
+    def delete(self, code):
+        self._wait(code)
+        super().delete(code)
+
+    def prune(self, cutoff, keep=()):
+        self._wait("prune")
+        return super().prune(cutoff, keep)
+
+
+class WatchedRepository(MemoryRepository):
+    """Notes each call made while the store's lock was held (the test is one thread: held by the caller)."""
+
+    def __init__(self):
+        super().__init__()
+        self.store, self.calls, self.held = None, set(), []
+
+    def _note(self, call):
+        self.calls.add(call)
+        if self.store is not None and self.store._lock.locked():
+            self.held.append(call)
+
+    def claim(self, code):
+        self._note("claim")
+        return super().claim(code)
+
+    def load(self, code):
+        self._note("load")
+        return super().load(code)
+
+    def save(self, code, version, data):
+        self._note("save")
+        return super().save(code, version, data)
+
+    def delete(self, code):
+        self._note("delete")
+        super().delete(code)
+
+    def prune(self, cutoff, keep=()):
+        self._note("prune")
+        return super().prune(cutoff, keep)
+
+    def quarantine(self, code, reason):
+        self._note("quarantine")
+        super().quarantine(code, reason)
 
 
 class TestSlowStorage(unittest.TestCase):
@@ -262,6 +307,72 @@ class TestSlowStorage(unittest.TestCase):
         looking["thread"].join(5)
         self.assertIs(looking["value"], False)
         self.assertFalse(saved.exists(code))
+
+    def test_other_games_go_on_while_a_game_is_closed(self):
+        # "Cancel" in a waiting room deletes the game from storage: a round trip to the database
+        # that every other game waited for (the test round of 2026-12-04).
+        code, host = self.store.create("Cid")
+        key = self.store.view(code).key
+        self.repo.slow.add(code)
+        loads = self.repo.loads
+        leaving = self.in_background(self.store.leave, code, host)
+        self.assertTrue(self.repo.asked.wait(5))
+        playing = self.in_background(self.store.roll, self.code, self.token)
+        playing["thread"].join(3)
+        self.assertFalse(playing["thread"].is_alive(), "a move waited for another game's delete")
+        self.assertNotIn("error", playing)
+        # Storage still has the game, and it is gone for everyone already: not even read.
+        self.assertIn(code, self.repo.rooms)
+        self.assertFalse(self.store.opens(code, key))
+        self.assertEqual(self.repo.loads, loads)
+        self.repo.go.set()
+        leaving["thread"].join(5)
+        self.assertNotIn("error", leaving)
+        self.assertNotIn(code, self.repo.rooms)
+        self.assertFalse(self.store.exists(code))
+
+    def test_other_games_go_on_while_old_games_are_swept(self):
+        self.store._last_sweep = 0  # the sweep is due: the next new game makes it
+        self.repo.slow.add("prune")
+        making = self.in_background(self.store.create, "Cid")
+        self.assertTrue(self.repo.asked.wait(5))
+        polling = self.in_background(self.store.seen, self.code)
+        polling["thread"].join(3)
+        self.assertFalse(polling["thread"].is_alive(), "a poll waited for the sweep of old games")
+        self.repo.go.set()
+        making["thread"].join(5)
+        code, token = making["value"]
+        self.assertEqual(self.store.seat_of(code, token), 0)
+
+    def test_storage_is_never_waited_for_with_the_lock_held(self):
+        repo = WatchedRepository()
+        store = repo.store = RoomStore(repository=repo, starting_throw=False)
+        # New games, a move, a player joining, the last player leaving (the game is deleted).
+        local, token = store.create_local(["Ann", "Bob"])
+        store.roll(local, token)
+        online, host = store.create("Cid", players=3)
+        store.join(online, "Dee", store.view(online).key)
+        closed, only = store.create("Eve")
+        store.leave(closed, only)
+        # Games saved by something else: one the store cannot use, one that expired, and one
+        # from before games had keys (it is saved again with its new key).
+        repo.put("AB2CD", {"code": "AB2CD"})
+        old = dict(repo.load(online), code="EF3GH", updated_at=time.time() - rooms.ROOM_TTL_SECONDS - 5)
+        repo.put("EF3GH", old)
+        keyless = dict(repo.load(online), code="JK4MN")
+        del keyless["key"]
+        repo.put("JK4MN", keyless)
+        self.assertFalse(store.exists("AB2CD"))
+        self.assertFalse(store.exists("EF3GH"))
+        self.assertTrue(store.exists("JK4MN"))
+        self.assertEqual(repo.rooms["JK4MN"]["key"], store.view("JK4MN").key)
+        # The sweep: a game in memory that expired, and the hourly look through storage.
+        store._rooms[local].updated_at = time.time() - rooms.ROOM_TTL_SECONDS - 5
+        with store._lock:
+            store._sweep(force=True)
+        self.assertFalse(store.exists(local))
+        self.assertEqual(repo.calls, {"claim", "load", "save", "delete", "prune", "quarantine"})
+        self.assertEqual(repo.held, [])
 
 
 if __name__ == "__main__":

@@ -403,6 +403,22 @@ class TestPages(unittest.TestCase):
         self.go(first.button(key="come-back").click())
         self.assertEqual(first.session_state["room_code"], code)
 
+    def test_continue_a_game_on_the_home_page_goes_straight_back_after_leaving(self):
+        # Found in the walk of 2026-12-04: after "Leave game", the game under "Continue a game"
+        # opened its invite, with a second button to press ("Continue as Bob").
+        code, ann, bob, link = self.game()
+        page = self.page(room=link, room_code=code, seat_token=bob, device=BOB, my_games=[code])
+        self.assertEqual(page.session_state["room_code"], code)
+        page.session_state["left_rooms"] = [code]                   # as after Leave game: the seat is kept
+        page.session_state["room_code"] = None
+        page.session_state["seat_token"] = None
+        del page.query_params["room"]
+        self.go(page)
+        self.assertIn(f"continue-{code}", self.keys(page))
+        self.go(page.button(key=f"continue-{code}").click())
+        self.assertEqual(page.session_state["room_code"], code)
+        self.assertEqual(self.store.seat_of(code, page.session_state["seat_token"]), 1)
+
     def test_in_the_waiting_room_the_browsers_seat_is_one_tap_away(self):
         code, ann, bob, link = self.game(started=False)
         back = self.page(room=link, device=BOB)

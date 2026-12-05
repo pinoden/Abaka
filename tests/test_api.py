@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from abaka import api
+from abaka import api, rooms
 from abaka.api import ApiError
 from abaka.clubs import ClubStore
 from abaka.i18n import get_language, set_language
@@ -173,6 +173,21 @@ class TestBasics(unittest.TestCase):
                         {"op": "club", "club": "ZZZZZZ"}, {"op": "create", "name": "Ann", "club": "ZZZZZZ"}):
             with self.subTest(request=request):
                 self.assertEqual(self.server.refused(**request)[0], "not_found")
+
+    def test_a_refusals_code_follows_its_kind_not_its_words(self):
+        # The codes were looked up by a message's English words (the review of 2026-12-04): a
+        # message reworded would have turned "go back to the start" into "show the message".
+        made = self.server(op="create", name="Ann")
+        for kind, code in ((rooms.NotFound, "not_found"), (rooms.NotSeated, "not_seated"),
+                           (rooms.TryAgain, "retry"), (rooms.NotYours, "not_yours"), (rooms.TooFast, "too_fast"),
+                           (rooms.OutdatedPage, "outdated"), (rooms.RoomError, "refused")):
+            with self.subTest(kind=kind.__name__), \
+                    mock.patch.object(self.server.store, "leave", side_effect=kind("Said another way.")):
+                refusal = self.server.refused(op="leave", code=made["code"], token=made["token"])
+                self.assertEqual(refusal, (code, "Said another way."))
+        self.assertEqual(self.server.refused(op="say", code=made["code"], token="nobody", text="hi")[0], "not_seated")
+        self.server.store.retire()  # a code update
+        self.assertEqual(self.server.refused(op="start_now", code=made["code"], token=made["token"])[0], "retry")
 
     def test_the_language_of_a_request_is_its_own(self):
         set_language("ru")

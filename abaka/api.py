@@ -37,9 +37,9 @@ from .moves import ROW_ORDER, cross_options, free_slot, is_school, most_points, 
 from .races import bonus_races
 from .standings import row_differences, score_history
 from .turns import last_throw
-from .rooms import (COMPUTER_LEVELS, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, NotYours, REACTIONS,
-                    OutdatedPage, RoomError, RoomStore, RoomView, TooFast, is_device, new_device, normalize_code,
-                    split_code)
+from .rooms import (COMPUTER_LEVELS, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, REACTIONS,
+                    NotFinished, NotFound, NotSeated, NotYours, OutdatedPage, RoomError, RoomStore, RoomView,
+                    TooFast, TryAgain, is_device, new_device, normalize_code, split_code)
 from .rules import rules_blocks
 from .seats import requests_for
 
@@ -63,13 +63,10 @@ ERRORS = {
     "refused": "the rules or the room refused it (not your turn, game full...): show the message",
 }
 
-# Room refusals that call for something other than showing the message.
-_ROOM_ERRORS = {
-    "Game not found. Check the code, or ask for a new invite.": "not_found",
-    "You are not seated in this game.": "not_seated",
-    "The app was just updated. Please try again.": "retry",
-    "The server is busy right now. Please try again later.": "retry",
-}
+# Room refusals that call for something other than showing the message ("refused"): the code
+# follows the refusal's class, so rewording a message never changes what an app does.
+_ROOM_ERRORS = ((TooFast, "too_fast"), (OutdatedPage, "outdated"), (NotYours, "not_yours"),
+                (NotFound, "not_found"), (NotSeated, "not_seated"), (TryAgain, "retry"))
 
 
 class ApiError(Exception):
@@ -112,12 +109,8 @@ def handle(request: Any, store: RoomStore, clubs: Optional[ClubStore] = None,
             return run(_Request(request), store, clubs)
         except ApiError:
             raise
-        except TooFast as e:
-            raise ApiError("too_fast", error(str(e))) from None
-        except OutdatedPage as e:
-            raise ApiError("outdated", error(str(e))) from None
         except RoomError as e:
-            code = "not_yours" if isinstance(e, NotYours) else _ROOM_ERRORS.get(str(e), "refused")
+            code = next((code for kind, code in _ROOM_ERRORS if isinstance(e, kind)), "refused")
             raise ApiError(code, error(str(e))) from None
         except (ValueError, RuntimeError, IndexError) as e:  # the engine's rules, and ClubError
             raise ApiError("refused", error(str(e))) from None
@@ -319,7 +312,7 @@ def _admit(req: _Request, store: RoomStore, code: str, seat_will_do: bool = True
     if seat_will_do and isinstance(token, str) and store.seat_of(code, token) is not None:
         return
     if not store.opens(code, req.key()):
-        raise ApiError("not_found", error("Game not found. Check the code, or ask for a new invite."))
+        raise NotFound()
 
 
 def _entered(store: RoomStore, clubs: Optional[ClubStore], code: str, token: str) -> dict:
@@ -344,7 +337,7 @@ def _seen(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     token = req.get("token")
     seen = store.seen(code, token if isinstance(token, str) else None)  # a seat's token: its device is here
     if seen[0] < 0:
-        raise ApiError("not_found", error("Game not found. Check the code, or ask for a new invite."))
+        raise NotFound()
     return {"seen": _seen_text(seen)}
 
 
@@ -389,10 +382,8 @@ def _cross(req: _Request, store: RoomStore, code: str, token: str, version: int)
 def _rematch(req: _Request, store: RoomStore, code: str, token: str) -> None:
     try:
         store.rematch(code, token)
-    except RoomError as e:
-        if str(e) != "The current game is not finished yet.":
-            raise
-        # Someone at the table started the next game first: the state shows it.
+    except NotFinished:
+        pass  # someone at the table started the next game first: the state shows it
 
 
 def _leave(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
@@ -408,7 +399,7 @@ def _club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
 
 def _create_club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     if clubs is None:
-        raise ApiError("retry", error("The server is busy right now. Please try again later."))
+        raise TryAgain("The server is busy right now. Please try again later.")
     code = clubs.create(req.text("name", ""))
     return {"club": _club_data(clubs, code, CLUB_GAMES_SHOWN)}
 

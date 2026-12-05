@@ -74,7 +74,7 @@ def main():
                             raise ValueError("No valid indices 0..4 found")
                         g.reroll(idxs)
                         break  # success -> exit the inner while, continue the turn
-                    except Exception as e:
+                    except Exception:
                         print("Invalid indices. Try again (examples: 0 1 2  |  012  |  0,1,2).")
                 continue
             elif action == 'x':

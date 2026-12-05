@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import math
 import random
-from itertools import combinations_with_replacement, product
+from itertools import combinations, combinations_with_replacement, product
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from .constants import COMBO_CATS, SCHOOL_CATS
@@ -81,7 +81,7 @@ FORCED = 0.5
 #   counted in full: nobody lets the balance fall below zero for lack of foresight.
 # - deep: with two rolls left, whether it works out the second one too, or only the next.
 # - noise: how far it misjudges an option, in points (the spread of a normal error).
-LEVELS = ("easy", "medium", "hard")  # rooms.COMPUTER_LEVELS: a room keeps its game's level
+LEVELS = ("easy", "medium", "hard")  # a room keeps its game's level (rooms.COMPUTER_LEVELS is this)
 DEFAULT_LEVEL = "hard"               # a game without a level: those saved before there were levels
 SUGGESTED_LEVEL = "medium"           # the level a page or an app offers first
 SKILL = {
@@ -137,7 +137,7 @@ class _Tables:
         # Per hand: its keeps (except keeping everything, which only wastes a roll).
         self.hand_keeps: List[List[int]] = []
         for normal in NORMALS:
-            subsets = {tuple(sorted(s)) for r in range(5) for s in _sub_multisets(normal, r)}
+            subsets = {tuple(sorted(s)) for r in range(5) for s in combinations(normal, r)}
             for joker in range(1, 7):
                 ids = [self.keeps[(s, j)] for s in subsets for j in (0, joker)
                        if not (len(s) == 4 and j == joker)]
@@ -155,11 +155,6 @@ class _Tables:
                 i = hand_index(normal, j)
                 found[i] = found.get(i, 0.0) + weight
         return list(found), list(found.values())
-
-
-def _sub_multisets(values: Sequence[int], size: int):
-    from itertools import combinations
-    return combinations(values, size)
 
 
 _tables: Optional[_Tables] = None
@@ -185,7 +180,6 @@ class _Board:
         self.others = [q for i, q in enumerate(engine.players) if i != me]
         table = self.p.table
         self.balance = self.p.school_balance
-        self.school_empty = sum(v is None for c in SCHOOL_CATS for v in table[c][:3])
         self.endgame = self.p.non_school_complete()
         self.slot = {c: next((i for i, v in enumerate(table[c][:3]) if v is None), None) for c in table}
         # Empty cells of each column, and the best number in it.

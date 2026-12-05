@@ -13,8 +13,9 @@ from typing import Callable, List
 
 import streamlit as st
 
-from abaka.rooms import MAX_MESSAGE_LENGTH
+from abaka.effects import player_name
 from abaka.i18n import error, md, t
+from abaka.rooms import MAX_MESSAGE_LENGTH
 
 _TEXT_KEY = "chat-text"
 _NOTE_KEY = "chat_note"
@@ -31,7 +32,7 @@ def render_chat(code: str, chat, names: List[str], me: int, say: Callable[[str],
         if chat:
             rows = "".join(
                 f'<div class="ab-msg{" mine" if m["seat"] == me else ""}">'
-                f'<b>{t("You") if m["seat"] == me else escape(_name(names, m["seat"]))}</b>'
+                f'<b>{t("You") if m["seat"] == me else escape(player_name(names, m["seat"]))}</b>'
                 f'<span>{escape(m["text"])}</span></div>'
                 for m in reversed(chat))  # the box lists them bottom up, so it opens at the latest
             body = f'<div class="ab-chat">{rows}</div>'
@@ -67,8 +68,5 @@ def _announce_new_messages(code: str, chat, names: List[str], me: int) -> None:
     new = [m for m in chat if m["id"] > before[1] and m["seat"] != me]
     for m in new[-3:]:
         text = m["text"] if len(m["text"]) <= 80 else m["text"][:79] + "…"
-        st.toast(f"**{md(_name(names, m['seat']))}:** {md(text)}", icon="\U0001F4AC")
+        st.toast(f"**{md(player_name(names, m['seat']))}:** {md(text)}", icon="\U0001F4AC")
 
-
-def _name(names: List[str], seat: int) -> str:
-    return names[seat] if 0 <= seat < len(names) else "?"
