@@ -18,6 +18,7 @@ requirements.txt   Streamlit, pinned to one version
 .streamlit/        server settings and colour theme
 abaka/             the game and its rooms
 ui_components/     the interface
+server/            where the games are saved (stores.py)
 ```
 
 ## 2. Deploy
@@ -53,9 +54,12 @@ plan is enough:
    ```toml
    ABAKA_DATABASE_URL = "postgresql://..."
    ```
+
+   (`DATABASE_URL`, the name Neon uses, works as a secret too.)
 3. Save. The app restarts and creates its table (`abaka_rooms`) by itself.
    Games already saved on the disk are copied into the database when it
-   starts. The log (**Manage app**) then says "games are saved in Postgres at
+   starts. The foot of the home page then says that games are saved in the
+   database, and the log (**Manage app**) says "games are saved in Postgres at
    ...".
 
 Elsewhere, set the environment variable `ABAKA_DATABASE_URL` instead. Never

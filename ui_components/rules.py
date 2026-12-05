@@ -3,7 +3,7 @@
 import streamlit as st
 
 from abaka.i18n import t
-from abaka.rules import RULES_MD, RULES_MD_RU, rules_md  # noqa: F401 (RULES_MD*: older imports)
+from abaka.rules import rules_md
 
 
 def rules_dialog() -> None:

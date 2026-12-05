@@ -32,9 +32,7 @@ ROBOT = "\U0001F916"  # marks the computer's turn (abaka/bot.py)
 
 
 def initialize_session_state() -> None:
-    ss = st.session_state
-    ss.setdefault("engine", None)        # local (same device) game, if any
-    ss.setdefault("selected_dice", set())
+    st.session_state.setdefault("selected_dice", set())
 
 
 def reset_turn_selection() -> None:
@@ -141,7 +139,7 @@ def render_game(engine: GameEngine, *, me: Optional[int] = None, status_html: st
 
 def _render_play_panel(engine: GameEngine, me: Optional[int]):
     show_action_error()
-    if getattr(engine, "choosing_first_player", False):
+    if engine.choosing_first_player:
         _render_starting_throw(engine, me)
         return None
 
@@ -255,7 +253,7 @@ def _starter_summary(engine: GameEngine, me: Optional[int]) -> str:
     The throws stay on screen after the decision, so every player's total stays visible
     (the last thrower's included) until the game moves on.
     """
-    first = getattr(engine, "first_player", None)
+    first = engine.first_player
     if first is None or engine.last_move is not None:
         return ""
     total = [throw["total"] for throw in engine.starting_throws if throw["player"] == first][-1]

@@ -1,0 +1,7 @@
+# What CI checks in the Python code (`ruff check`, in the app job; ProjectLibrary.md, Commands):
+# names imported or assigned and never used, names that do not exist, and syntax errors,
+# those of Python 3.8 included (the engine must keep working there). Nothing about style.
+target-version = "py38"
+
+[lint]
+select = ["F", "E9"]

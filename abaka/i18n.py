@@ -237,7 +237,6 @@ RU = {
     "Continue a game": "Продолжить игру",
     "Your games are saved after every move.": "Игры сохраняются после каждого хода.",
     "Same device": "Одно устройство",
-    "Take turns on this screen.": "Ходите по очереди на этом экране.",
     # ----- the computer player (Backlog item 33) -----
     "Take turns on this screen, or play against the computer.":
         "Ходите по очереди на этом экране или сыграйте с компьютером.",
@@ -264,8 +263,6 @@ RU = {
     "Create game": "Создать игру",
     "or open a game by its code": "или откройте игру по коду",
     "Game code": "Код игры",
-    "e.g. Q47CH": "например, Q47CH",
-    "Join a friend's game, or continue a saved game.": "Присоединиться к игре друга или продолжить сохранённую.",
     "e.g. Q47CH-8XJ4PN2R": "например, Q47CH-8XJ4PN2R",
     "The full code, or the game's link. Join a friend's game, or continue a saved game.":
         "Полный код или ссылка на игру. Присоединиться к игре друга или продолжить сохранённую.",
@@ -435,12 +432,12 @@ RU = {
     "Sum": "Сумма",
     "School {n}": "Школа {n}",
     "Two dice of the same number. Scores the pair.": "Два кубика с одним числом. Очки — сумма пары.",
-    "Two different pairs. Scores both pairs.": "Две разные пары. Очки — сумма обеих пар.",
+    "Two pairs; four of a kind counts. Scores both pairs.": "Две пары; каре тоже. Очки — сумма обеих пар.",
     "Three of the same number. Scores the three.": "Три кубика с одним числом. Очки — их сумма.",
     "Exactly 1-2-3-4-5. Scores 15.": "Ровно 1-2-3-4-5. 15 очков.",
     "Exactly 2-3-4-5-6. Scores 20.": "Ровно 2-3-4-5-6. 20 очков.",
-    "Three of one number and two of another. Scores all dice; 1-1-1-2-2 adds 50.":
-        "Три одного числа и два другого. Очки — сумма всех кубиков; за 1-1-1-2-2 ещё 50.",
+    "Three of one number and two of another, or five of a kind. Scores all dice; 1-1-1-2-2 adds 50.":
+        "Три одного числа и два другого, или пять одинаковых. Очки — сумма всех кубиков; за 1-1-1-2-2 ещё 50.",
     "Four of the same number. Scores the four, plus 20.": "Четыре кубика с одним числом. Их сумма плюс 20.",
     "All five dice the same. Scores all dice, plus 50.": "Все пять кубиков одинаковые. Их сумма плюс 50.",
     "Any dice. Scores the total.": "Любые кубики. Очки — сумма.",
@@ -449,7 +446,6 @@ RU = {
         "Три кубика «{n}» — норма. Каждый лишний добавляет {n} к балансу школы; каждый недостающий "
         "оплачивается из баланса, и бонус этой строки зачёркивается.",
     "{name} · exactly 3": "{name} · ровно 3",
-    "{name} · {value}": "{name} · {value}",
     "Cross out {name}": "Зачеркнуть «{name}»",
     "Cross out {name} (lose the row and column bonuses)": "Зачеркнуть «{name}» (бонусы строки и столбца сгорают)",
     "Cross out {name} (lose the row bonus)": "Зачеркнуть «{name}» (бонус строки сгорает)",
@@ -471,7 +467,6 @@ RU = {
     "Row bonus": "Бонус строки",
     "Done": "Готово",
     "Crossed out": "Зачёркнуто",
-    "No bonus": "Без бонуса",
     "Bonus crossed out": "Бонус зачёркнут",
     "This move crosses out the row bonus": "Этот ход зачёркивает бонус строки",
     "This move crosses out the column bonus": "Этот ход зачёркивает бонус столбца",

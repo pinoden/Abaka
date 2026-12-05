@@ -22,7 +22,7 @@ import os  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from abaka.constants import COMBO_CATS, SCHOOL_CATS  # noqa: E402
+from abaka.constants import COMBO_CATS  # noqa: E402
 from abaka.engine import GameEngine  # noqa: E402
 from abaka.models import Category  # noqa: E402
 from abaka.rooms import RoomEngine, RoomError, RoomStore  # noqa: E402

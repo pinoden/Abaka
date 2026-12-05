@@ -39,10 +39,9 @@ def last_throw(engine, computers: Sequence[int] = ()) -> Optional[dict]:
     - `seat`: the computer's seat; `dice`: its dice as (value, is joker);
     - `text`: "Computer’s last throw: scored 46 in Full house", in the viewer's language.
     """
-    move = getattr(engine, "last_move", None)
-    dice = getattr(engine, "last_dice", ())
+    move, dice = engine.last_move, engine.last_dice
     if (move is None or not dice or engine.dice or move[0] not in (computers or ())
-            or getattr(engine, "choosing_first_player", False) or engine.is_game_over()):
+            or engine.choosing_first_player or engine.is_game_over()):
         return None
     return {
         "seat": move[0],

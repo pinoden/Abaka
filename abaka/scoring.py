@@ -1,5 +1,5 @@
 from collections import Counter
-from .models import Category, Die, SCHOOL_NUMBERS
+from .models import Category, SCHOOL_NUMBERS
 
 def score_category(dice, category, first_roll=False):
     """

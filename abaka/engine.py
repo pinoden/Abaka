@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple
-from collections import Counter  # <-- for helpful mismatch messages
+from collections import Counter
 
 from .models import Category, Die, is_school, roll_dice, roll_die
 from .scoring import score_category
 from .player import PlayerState
-# from .constants import ROW_W, COL_W, SCHOOL_CATS, COMBO_CATS
 from .render import render_scoreboard, label_for
 from .school import record_school
 from .bonus import after_record as _after_record_bonus
@@ -164,7 +163,7 @@ class GameEngine:
             extra = " + wild(1)" if joker_wild else ""
             return f"Kare needs four of a kind. You have {c}×{v}{extra}."
         if category == Category.FULL:
-            return "Full needs 3+2 of different ranks (strict)."
+            return "Full house needs three of one number and two of another, or five of a kind."
         if category in (Category.SMALL_STRAIGHT, Category.LARGE_STRAIGHT):
             return ("Straights need the exact pattern: "
                     "LS = 1–2–3–4–5, BS = 2–3–4–5–6. "
@@ -172,7 +171,7 @@ class GameEngine:
         if category == Category.TRIPS:
             return "Trips needs three of a kind."
         if category == Category.TWO_PAIRS:
-            return "Two Pairs needs two different pairs."
+            return "Two pairs needs two pairs, or four of a kind."
         if category == Category.PAIR:
             return "Pair needs at least one pair."
         return f"{category.name} conditions not met for this roll."

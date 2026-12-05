@@ -84,6 +84,22 @@ class TestLostGameNotices(unittest.TestCase):
         self.assertIn("no longer available", warnings[0])
         self.assertNotIn("room", gone.query_params)
 
+    def test_a_game_that_goes_while_its_invite_is_drawn(self):
+        # The invite page looks at its game several times. If the game went in between (its last
+        # player left, or a code update replaced the store), the page showed an error box with
+        # a traceback (the review of 2026-12-04). It says what happened instead.
+        self.page()
+        store = self.stores[0]
+        code, _ = store.create("Ann")
+        invite = link(store, code)
+        for gone in (rooms.NotFound(), rooms.TryAgain("The app was just updated. Please try again.")):
+            with self.subTest(gone=type(gone).__name__), mock.patch.object(store, "view", side_effect=gone):
+                at = AppTest.from_file(APP, default_timeout=30)
+                at.query_params["room"] = invite
+                at.run()
+                self.assertFalse(at.exception, [e.value for e in at.exception])
+                self.assertEqual([w.value for w in at.warning], [str(gone)])
+
 
 if __name__ == "__main__":
     unittest.main()

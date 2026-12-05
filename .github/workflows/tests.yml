@@ -1,7 +1,7 @@
 # Tests on every pull request and on every push to main.
 # - app: Python 3.13 with the packages pinned in requirements.txt, as on Streamlit Cloud,
 #   a Postgres service for the database tests, and headless Chromium for the website
-#   checks (tests/test_website.py).
+#   checks (tests/test_website.py). It first looks for unused and undefined names (ruff).
 # - engine-py38: the engine must keep working on Python 3.8 (ProjectLibrary.md, Rules for
 #   changes). Streamlit is not installed there, so the app tests are skipped.
 # - mobile: the phone app (mobile/): typecheck, lint, its API client against a real
@@ -47,6 +47,9 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt -r requirements-dev.txt
+      # Code nothing uses, and names that do not exist (ruff.toml says what is checked).
+      - name: Unused and undefined names
+        run: ruff check
       # The website in a real browser (tests/test_website.py): the owner asked that it keep
       # working while the apps for phones are built. ABAKA_REQUIRE_BROWSER makes a missing
       # browser fail the tests instead of skipping them.

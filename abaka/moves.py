@@ -29,11 +29,11 @@ _COMBO_NAMES = {
 
 ROW_HINTS = {
     Category.PAIR: "Two dice of the same number. Scores the pair.",
-    Category.TWO_PAIRS: "Two different pairs. Scores both pairs.",
+    Category.TWO_PAIRS: "Two pairs; four of a kind counts. Scores both pairs.",
     Category.TRIPS: "Three of the same number. Scores the three.",
     Category.SMALL_STRAIGHT: "Exactly 1-2-3-4-5. Scores 15.",
     Category.LARGE_STRAIGHT: "Exactly 2-3-4-5-6. Scores 20.",
-    Category.FULL: "Three of one number and two of another. Scores all dice; 1-1-1-2-2 adds 50.",
+    Category.FULL: "Three of one number and two of another, or five of a kind. Scores all dice; 1-1-1-2-2 adds 50.",
     Category.KARE: "Four of the same number. Scores the four, plus 20.",
     Category.ABAKA: "All five dice the same. Scores all dice, plus 50.",
     Category.SUM: "Any dice. Scores the total.",

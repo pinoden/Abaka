@@ -13,7 +13,7 @@ from unittest import mock
 
 import abaka.rooms as rooms
 import code_version
-from abaka import api, bot
+from abaka import api
 from abaka.engine import GameEngine
 from abaka.i18n import set_language
 from abaka.models import Category as C

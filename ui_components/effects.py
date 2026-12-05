@@ -11,7 +11,7 @@ for either after a reroll, and sparkles for a straight, a full house or four of 
 the first roll. Sparkles also when a move earns a row or column bonus. Abaka or the royal
 full house thrown with its row already full brings tears (a tester, 2026-11-26). Every screen of the
 game shows them, the mover's own included, online and on one device. The rules of what
-earns which are in abaka.rooms._celebration.
+earns which are in abaka.effects.celebration.
 
 Both come from the room's recent events (abaka.rooms: `RoomView.events`, kept in memory
 only). A page shows an event once: from the moment it first draws it, for the event's
@@ -27,8 +27,8 @@ from typing import Callable, List, Optional
 import streamlit as st
 
 from abaka.effects import REACTION_LOOKS as REACTIONS  # reaction -> (emoji, label); a label goes through t()
-from abaka.effects import effect_words, reaction_words
-from abaka.rooms import FIREWORKS, GRAND_FIREWORKS, SPARKLES, TEARS, TooFast
+from abaka.effects import FIREWORKS, GRAND_FIREWORKS, SPARKLES, TEARS, effect_words, reaction_words
+from abaka.rooms import TooFast
 from abaka.i18n import md, t
 
 SECONDS = {"reaction": 3.5, GRAND_FIREWORKS: 6.0, FIREWORKS: 4.5, SPARKLES: 2.8, TEARS: 4.5}  # how long each is on screen

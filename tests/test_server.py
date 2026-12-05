@@ -132,6 +132,8 @@ class TestOverTheNetwork(unittest.TestCase):
                 ({"op": "fly"}, 400, "bad_request"),
                 ({"op": "info", "protocol": 2}, 400, "protocol"),
                 ({"op": "say", "code": code, "token": "nobody", "text": "hi"}, 403, "not_seated"),
+                ({"op": "rejoin", "code": code, "key": state["key"], "seat": 0, "device": "someone-elses-device-01"},
+                 403, "not_yours"),
                 ({"op": "throw", "code": code, "token": bob, "version": version}, 422, "refused"),
                 ({"op": "throw", "code": code, "token": ann, "version": version - 1}, 409, "outdated")):
             with self.subTest(request=request):
@@ -145,6 +147,10 @@ class TestOverTheNetwork(unittest.TestCase):
         self.assertEqual(caught.exception.code, 405)
         status, answer = self.post({"op": "throw", "code": code, "token": ann, "version": version})
         self.assertEqual((status, len(answer["state"]["game"]["starting_throw"]["throws"])), (200, 1))
+
+    def test_every_refusal_has_its_http_status(self):
+        # not_yours had none, and was answered 400, "a bug in the app" (the review of 2026-12-04).
+        self.assertEqual(set(http.STATUS), set(api.ERRORS))
 
     def test_new_games_are_limited_per_client(self):
         requests = ([{"op": "create", "name": "Ann"}] * 4 + [{"op": "create_local", "names": ["A", "B"]}] * 4

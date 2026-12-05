@@ -34,7 +34,7 @@ def row_differences(engine, me: Optional[int]) -> Optional[dict]:
     - `title` and `hint`: a heading for the column of differences, and what it means.
     """
     players = engine.players
-    if len(players) < 2 or getattr(engine, "choosing_first_player", False):
+    if len(players) < 2 or engine.choosing_first_player:
         return None
     seat = me if me is not None else (None if engine.is_game_over() else engine.current)
     if seat is None:
@@ -73,7 +73,7 @@ def score_history(engine) -> List[dict]:
     start of the game (a first point at move 0, everyone at 0). A game saved before the history
     was kept starts where it was then (its first point has a later move), without a point at 0.
     """
-    history = [{"move": moves, "totals": list(totals)} for moves, totals in getattr(engine, "score_history", ())]
+    history = [{"move": moves, "totals": list(totals)} for moves, totals in engine.score_history]
     if history and history[0]["move"] == 1:
         history.insert(0, {"move": 0, "totals": [0] * len(engine.players)})
     return history

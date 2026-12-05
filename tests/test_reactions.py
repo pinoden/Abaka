@@ -13,6 +13,7 @@ import time
 import unittest
 from unittest import mock
 
+import abaka.effects as effects
 import abaka.rooms as rooms
 import code_version
 from abaka.constants import COMBO_CATS, SCHOOL_CATS
@@ -162,32 +163,32 @@ class TestCelebrations(unittest.TestCase):
         seat = self.store.view(self.code).engine.current
         event, token = self.first_roll([6, 6, 6, 6, 6])
         self.assertEqual((event["kind"], event["effect"], event["seat"], event["what"], event["first"]),
-                         ("effect", rooms.GRAND_FIREWORKS, seat, "ABAKA", True))
+                         ("effect", effects.GRAND_FIREWORKS, seat, "ABAKA", True))
         self.end_turn(token)
         # The royal full house, also with the joker's wild 1; Abaka with the joker.
         for values, what in (([1, 1, 1, 2, 2], "ROYAL"), ([2, 1, 1, 2, 1], "ROYAL"), ([3, 3, 3, 3, 1], "ABAKA")):
             event, token = self.first_roll(values)
-            self.assertEqual((event["effect"], event["what"]), (rooms.GRAND_FIREWORKS, what), values)
+            self.assertEqual((event["effect"], event["what"]), (effects.GRAND_FIREWORKS, what), values)
             self.end_turn(token)
 
     def test_after_a_reroll_fireworks(self):
         event, token = self.first_roll([2, 2, 2, 2, 5])
-        self.assertEqual((event["effect"], event["what"]), (rooms.SPARKLES, "KARE"))
+        self.assertEqual((event["effect"], event["what"]), (effects.SPARKLES, "KARE"))
         reroll(self.store, self.code, token, [4], [2])
         event = self.events()[-1]
-        self.assertEqual((event["effect"], event["what"], event["first"]), (rooms.FIREWORKS, "ABAKA", False))
+        self.assertEqual((event["effect"], event["what"], event["first"]), (effects.FIREWORKS, "ABAKA", False))
         self.end_turn(token)
         event, token = self.first_roll([1, 1, 1, 2, 6])  # three of a kind: nothing yet
         self.assertIsNone(event)
         reroll(self.store, self.code, token, [4], [2])
-        self.assertEqual((self.events()[-1]["effect"], self.events()[-1]["what"]), (rooms.FIREWORKS, "ROYAL"))
+        self.assertEqual((self.events()[-1]["effect"], self.events()[-1]["what"]), (effects.FIREWORKS, "ROYAL"))
 
     def test_first_roll_sparkles(self):
         for values, what in (([1, 2, 3, 4, 5], "SMALL_STRAIGHT"), ([6, 2, 3, 4, 5], "LARGE_STRAIGHT"),
                              ([3, 3, 5, 5, 3], "FULL"), ([4, 4, 4, 4, 2], "KARE"),
                              ([3, 3, 3, 5, 1], "KARE")):  # the wild joker makes four 3s (or a full house)
             event, token = self.first_roll(values)
-            self.assertEqual((event["effect"], event["what"], event["first"]), (rooms.SPARKLES, what, True), values)
+            self.assertEqual((event["effect"], event["what"], event["first"]), (effects.SPARKLES, what, True), values)
             self.end_turn(token)
 
     def fill_rows(self, *categories):
@@ -207,22 +208,22 @@ class TestCelebrations(unittest.TestCase):
         seat = self.store.view(self.code).engine.current
         event, token = self.first_roll([6, 6, 6, 6, 6])
         self.assertEqual((event["effect"], event["seat"], event["what"], event["first"]),
-                         (rooms.TEARS, seat, "ABAKA", True))
+                         (effects.TEARS, seat, "ABAKA", True))
         self.assertEqual(effect_words(event, ["Ann", "Bob"], seat),
                          ("Abaka, and nowhere to write it 😭", "You · first roll"))
         self.end_turn(token)
         event, token = self.first_roll([1, 1, 1, 2, 6])
         reroll(self.store, self.code, token, [4], [2])  # the royal full house, after a reroll
         self.assertEqual((self.events()[-1]["effect"], self.events()[-1]["what"], self.events()[-1]["first"]),
-                         (rooms.TEARS, "ROYAL", False))
+                         (effects.TEARS, "ROYAL", False))
 
     def test_abaka_with_its_own_row_free_still_brings_fireworks(self):
         self.fill_rows(Category.FULL)  # the royal full house has no room, Abaka has
         event, token = self.first_roll([5, 5, 5, 5, 5])
-        self.assertEqual((event["effect"], event["what"]), (rooms.GRAND_FIREWORKS, "ABAKA"))
+        self.assertEqual((event["effect"], event["what"]), (effects.GRAND_FIREWORKS, "ABAKA"))
         self.end_turn(token)
         event, token = self.first_roll([1, 1, 1, 2, 2])
-        self.assertEqual((event["effect"], event["what"]), (rooms.TEARS, "ROYAL"))
+        self.assertEqual((event["effect"], event["what"]), (effects.TEARS, "ROYAL"))
 
     def test_sparkles_only_for_a_combination_with_room_for_it(self):
         self.fill_rows(Category.KARE, Category.SMALL_STRAIGHT)
@@ -273,7 +274,7 @@ class TestCelebrations(unittest.TestCase):
         table[Category.FULL][:2] = [19, 25]
         event = self.bonus_after([2, 2, 2, 6, 6], Category.FULL, 2)  # 36 on the first roll completes the row
         self.assertEqual((event["effect"], event["what"], event["seat"], event["rows"], event["columns"]),
-                         (rooms.SPARKLES, "BONUS", seat, [("FULL", 36)], []))
+                         (effects.SPARKLES, "BONUS", seat, [("FULL", 36)], []))
         self.assertEqual(self.store.view(self.code).engine.players[seat].table[Category.FULL][3], 36)
 
     def test_a_school_row_bonus_too(self):
@@ -303,7 +304,7 @@ class TestCelebrations(unittest.TestCase):
                 break
             self.store.throw_for_start(code, key)
         throw(self.store, code, key, [3, 3, 3, 3, 3])
-        self.assertEqual(self.store.view(code).events[-1]["effect"], rooms.GRAND_FIREWORKS)
+        self.assertEqual(self.store.view(code).events[-1]["effect"], effects.GRAND_FIREWORKS)
 
     def test_a_rematch_starts_without_events(self):
         self.first_roll([6, 6, 6, 6, 6])
@@ -427,7 +428,7 @@ class TestOnTheScreens(unittest.TestCase):
         from ui_components.effects import SECONDS
         delays = [float(d) for d in re.findall(r'class="ab-fx-item" style="--d:(-?[\d.]+)s"', html)]
         self.assertEqual(len(delays), 2)
-        self.assertAlmostEqual(delays[1] - delays[0], SECONDS[rooms.SPARKLES], places=1)
+        self.assertAlmostEqual(delays[1] - delays[0], SECONDS[effects.SPARKLES], places=1)
 
     def test_no_reaction_buttons_on_one_device(self):
         self.page()
@@ -447,7 +448,7 @@ class TestTearsOnThePage(unittest.TestCase):
         from abaka.i18n import set_language
         from ui_components.effects import _effect_html
         self.addCleanup(set_language, "en")
-        event = {"kind": "effect", "effect": rooms.TEARS, "seat": 0, "what": "ROYAL", "first": True}
+        event = {"kind": "effect", "effect": effects.TEARS, "seat": 0, "what": "ROYAL", "first": True}
         html = _effect_html(event, ["<b>Ann</b>", "Bob"], 1)
         self.assertTrue(html.startswith('<div class="ab-fx-tears">'))
         self.assertEqual(html.count('class="ab-tear"'), 22)

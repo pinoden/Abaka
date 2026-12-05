@@ -62,7 +62,7 @@ def build_scoreboard_html(engine: GameEngine, me: Optional[int] = None, target: 
     active = None if over else engine.current
     diffs = differences
     span = 1 + 5 * len(players) + (2 if diffs else 0)  # row label + (gap + 3 cells + bonus) per player
-    last = getattr(engine, "last_move", None)  # (player, category, slot) of the latest move
+    last = engine.last_move  # (player, category, slot) of the latest move
     last = tuple(last) if last is not None else (None, None, None)
     many = len(players) > 2
     acts = [" ab-active" if i == active else "" for i in range(len(players))]  # header and bonus cells

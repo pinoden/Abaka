@@ -34,8 +34,8 @@ from server import stores
 log = logging.getLogger("abaka")
 
 MAX_REQUEST_BYTES = 16 * 1024      # the largest real request is a chat message of 200 characters
-STATUS = {"bad_request": 400, "protocol": 400, "not_found": 404, "not_seated": 403, "outdated": 409,
-          "too_fast": 429, "retry": 503, "refused": 422}
+STATUS = {"bad_request": 400, "protocol": 400, "not_found": 404, "not_seated": 403, "not_yours": 403,
+          "outdated": 409, "too_fast": 429, "retry": 503, "refused": 422}  # one for each of api.ERRORS
 GAMES_PER_CLIENT = 10              # games and clubs one client address may start...
 GAMES_PER_CLIENT_WINDOW = 10 * 60  # ...in this many seconds (the web allows the same per browser)
 ADDRESSES_KEPT = 10000             # client addresses the limit remembers at most

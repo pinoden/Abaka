@@ -16,7 +16,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import abaka.rooms as rooms
 from abaka.repository import FileRepository, MirroredRepository, PostgresRepository
 from abaka.rooms import RoomStore
 from abaka.saving import engine_to_data
