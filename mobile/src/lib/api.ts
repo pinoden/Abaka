@@ -183,6 +183,8 @@ export type State = {
   asks?: SeatRequest[];
   /** Without a seat: the seat this device holds and may come back to (`rejoin`), or null. */
   held?: number | null;
+  /** Seats of a game moved online that no device holds yet: `rejoin` takes one (Backlog item 43). Older servers leave it out. */
+  free?: number[];
 };
 
 /**
@@ -232,7 +234,7 @@ export type SeatRequest = { seat: number; name: string; yours: boolean; title: s
 export type Asked = { status: 'waiting' | 'refused' | 'gone' } | ({ status: 'in' } & Seat);
 
 /** The operations that say which device is asking: the server keeps a seat for the device that took it. */
-const DEVICE_OPS = new Set(['create', 'join', 'rejoin', 'ask', 'asked']);
+const DEVICE_OPS = new Set(['create', 'join', 'rejoin', 'ask', 'asked', 'move_online']);
 
 /** A seat in a game: what create, create_local, join, rejoin and resume answer. */
 export type Seat = { code: string; token: string; state: State };

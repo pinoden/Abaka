@@ -574,16 +574,26 @@ def _render_online(store: RoomStore) -> None:
         store.own(code, token, _device())  # a seat taken before devices were remembered keeps this browser's secret
     seat = store.seat_of(code, token)
     if seat is None:
-        if store.exists(code):
+        moved = store.exists(code) and store.view(code).local != ss.get("room_local", store.view(code).local)
+        if moved and not store.view(code).local:
+            # A same-device game moved online (Backlog item 43): the invite offers its free seats.
+            notice = t("This game moved online. Take your seat below, and send the link to the others.")
+        elif moved:
+            notice = t("This game moved to one device. Everyone plays on that screen now.")
+        elif store.exists(code):
             notice = t("This game was opened in another tab or device, so this tab no longer controls it.")
         else:
             notice = t("That game is no longer available.")
-        _leave_room(notice=notice, keep_link=store.exists(code))
+        _leave_room(notice=notice, keep_link=store.exists(code) and not (moved and store.view(code).local))
         st.rerun()
 
     view = store.view(code)
+    ss.room_local = view.local  # what this page was, to tell a game that moved (above)
     if st.query_params.get("room") != full_code(code, view.key):
         st.query_params["room"] = full_code(code, view.key)  # a page drawn before games had keys
+    if _moving(store, view, token):
+        _watch_room(code, view.seen, POLL_CALM, None if view.local else token)
+        return
     if view.local:
         _render_local_game(store, view, token)
         # In step if the game is open on two devices; often while the computer plays its turn (its
@@ -628,7 +638,11 @@ def _render_online(store: RoomStore) -> None:
         def react(reaction: str, to: Optional[int]) -> None:
             get_store().react(code, token, reaction, to)
 
+        playing = not view.engine.is_game_over()
         render_game(engine, me=seat, status_html=status, on_play_again=rematch,
+                    under_top_bar=lambda: _render_free_seats(view),
+                    on_move=(lambda: ss.__setitem__("moving", code)) if playing else None,
+                    move_label=t("Continue on this device"),
                     on_leave=_leave_room, leave_label=t("Leave game"), board_note_html=_series_html(view),
                     results_note_html=_club_result_html(view), after_results=lambda: _club_button(view),
                     below_play=lambda: render_reaction_bar(view.names, seat, react),
@@ -642,6 +656,74 @@ def _render_online(store: RoomStore) -> None:
     # player's turn. On your own turn, or once the game is over, nobody else moves.
     others_can_act = not view.started or not (my_turn or view.engine.is_game_over())
     _watch_room(code, view.seen, POLL_FAST if others_can_act else POLL_CALM, token)
+
+
+def _moving(store: RoomStore, view, token: str) -> bool:
+    """
+    The card that moves a game between one device and online play (Backlog item 43), drawn in
+    place of the game once the menu asked for it. True while it is drawn.
+    """
+    ss = st.session_state
+    if ss.get("moving") != view.code:
+        return False
+    if not view.started or view.engine.is_game_over():
+        ss.moving = None
+        return False
+
+    def cancel() -> None:
+        ss.moving = None
+
+    def go(seat: Optional[int]) -> None:
+        ss.moving = None
+        try:
+            if view.local:
+                new = store.move_online(view.code, token, seat, device_to_keep())
+            else:
+                new = store.move_to_device(view.code, token)
+        except RoomError as e:
+            ss.lobby_notice = error(str(e))
+            return
+        if new is not None:
+            _enter_room(view.code, new)
+            ss.room_local = not view.local
+        else:  # nobody on this device: the invite shows the seats to take, and the link
+            _leave_room(keep_link=True, info=t("The game is online now. Each player opens its link and taps "
+                                               "their name. The link is in the address bar, and its full code is {full}.",
+                                               full=full_code(view.code, view.key)))
+
+    _, mid, _ = st.columns([0.4, 10, 0.4])
+    with mid:
+        with st.container(border=True, key="card-move"):
+            if view.local:
+                _card_header("\U0001F310", t("Continue online"),
+                             t("Each player continues on their own device, from where the game is now. "
+                               "Who plays on this device?"))
+                with st.container(horizontal=True, key="move-seats"):
+                    for i, name in enumerate(view.names):
+                        st.button(md(name), key=f"move-seat-{i}", icon=":material/person:", type="primary",
+                                  on_click=go, args=(i,))
+                st.button(t("Nobody: everyone uses their own device"), key="move-seat-none", type="secondary",
+                          icon=":material/devices:", on_click=go, args=(None,))
+            else:
+                _card_header("\U0001F465", t("Continue on this device"),
+                             t("The game continues on this screen, with everyone taking turns here. The other "
+                               "players' pages leave the game."))
+                st.button(t("Move the game here"), key="move-here", type="primary", icon=":material/check:",
+                          on_click=go, args=(None,), use_container_width=True)
+            st.button(t("Cancel"), key="move-cancel", type="tertiary", icon=":material/close:", on_click=cancel)
+    return True
+
+
+def _render_free_seats(view) -> None:
+    """While seats of a game moved online wait for their players (Backlog item 43): who, and the link."""
+    if not view.free:
+        return
+    names = ", ".join(view.names[i] for i in view.free)  # escaped below, as HTML
+    with st.container(border=True, key="card-free-seats"):
+        st.html(f'<div class="ab-card-title">{escape(t("Waiting for players to take their seats"))}</div>'
+                f'<div class="ab-card-sub">{escape(t("{names}: open this link and tap your name.", names=names))}</div>')
+        link, _ = _invite_link(full_code(view.code, view.key))
+        st.code(link or full_code(view.code, view.key), language=None, wrap_lines=True)
 
 
 def _render_requests(view, seat: int, token: str) -> None:
@@ -694,6 +776,9 @@ def _render_local_game(store: RoomStore, view, token: str) -> None:
                            view.computers, view.computer_level),
                 me=None,
                 status_html=chip(t("Same device · {code}", code=code)), on_play_again=rematch,
+                on_move=(lambda: st.session_state.__setitem__("moving", code))
+                if not view.engine.is_game_over() and not view.computers else None,
+                move_label=t("Continue online"),
                 # The game is kept either way; while it is unfinished the menu says so (Backlog item 42).
                 on_leave=leave, leave_label=t("Leave game") if view.engine.is_game_over() else t("Save and leave"),
                 board_note_html=_series_html(view), results_note_html=_club_result_html(view), after_results=lambda: _club_button(view),
@@ -928,6 +1013,28 @@ def _invite_to_the_table(store: RoomStore, view, key: str) -> None:
     if mine is not None and view.started and not left:
         come_back()  # after a reload or a dropped session: straight back to the seat
     if _waiting_to_be_let_in(view, key):
+        return
+    if view.started and view.free:
+        # A game moved online from one device (Backlog item 43): its free seats go to whoever has the link.
+        _card_header("\U0001F3B2", t(" vs ").join(view.names), t("This game moved online. Which player are you?"))
+        if mine is not None:
+            if st.button(t("Continue as {name}", name=md(view.names[mine])), key="come-back", type="primary",
+                         icon=":material/login:", use_container_width=True):
+                come_back()
+        with st.container(horizontal=True, key="take-row"):
+            for i in view.free:
+                if st.button(md(view.names[i]), key=f"take-{i}", type="primary", icon=":material/login:"):
+                    try:
+                        token = store.reclaim(code, i, key, device)
+                    except RoomError as e:
+                        st.error(error(str(e)))
+                    else:
+                        _enter_room(code, token)
+                        st.rerun()
+        others = [i for i in range(len(view.names)) if i not in view.free and i != mine]
+        if others:
+            _ask_for_a_seat(store, view, key, device, others, t("Are you one of the players? Ask to come back as:"))
+        _home_button(t("Start your own game instead"))
         return
     if not view.started:
         _join_form(store, view, key, device)

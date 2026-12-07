@@ -301,6 +301,33 @@ describe('the API client against a real server', { skip }, () => {
     ann.stopWatching();
   });
 
+  test('a game moves from one device online and back (Backlog item 43)', async () => {
+    const ann = connect();
+    const bob = connect();
+    ann.useDevice(async () => 'anns-own-phone-000001');
+    bob.useDevice(async () => 'bobs-own-phone-000001');
+    const local = await ann.request<Seat>('create_local', { names: ['Test Ann', 'Test Bob'] });
+    assert.ok(local.state.can.includes('move_online'));
+    // Ann's phone keeps Ann (its device goes with the request); Bob's seat waits for him.
+    const online = await ann.request<{ code: string; token: string | null; state: State }>(
+      'move_online', { code: local.code, token: local.token, seat: 0 });
+    assert.equal(online.state.local, false);
+    assert.equal(online.state.you, 0);
+    assert.deepEqual(online.state.free, [1]);
+    const invite = (await bob.request<{ state: State }>('state', { code: local.code, key: local.state.key })).state;
+    assert.deepEqual(invite.free, [1]);
+    const bobs = await bob.request<Seat>('rejoin', { code: local.code, key: local.state.key, seat: 1 });
+    assert.equal(bobs.state.you, 1);
+    assert.deepEqual(bobs.state.free, []);
+    assert.ok(bobs.state.can.includes('move_to_device'));
+    // And back onto Bob's phone alone: Ann's token stops working.
+    const here = await bob.request<Seat>('move_to_device', { code: local.code, token: bobs.token });
+    assert.equal(here.state.local, true);
+    const anns = (await ann.request<{ state: State }>('state', { code: local.code, token: online.token, key: local.state.key })).state;
+    assert.equal(anns.seated, false);
+    assert.equal(anns.local, true);
+  });
+
   test('the games to continue: not the finished ones, nor the ones that are gone', async () => {
     const connection = connect();
     const game = await connection.request<Seat>('create_local', { names: ['Test Ann', 'Test Bob'] });

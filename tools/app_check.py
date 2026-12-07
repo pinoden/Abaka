@@ -72,7 +72,7 @@ NARROW = (360, 780)  # a common Android width
 NAMES = ("Test Ann", "Test Bob")
 LONG_NAME = "Александра"  # a long first name: it fits a player's row of the bonus race at 360px
 WAIT_MS = 20000
-FLOWS = ("home", "one device", "online", "website", "clubs", "a tie", "fireworks", "computer", "wide screen")
+FLOWS = ("home", "one device", "online", "website", "clubs", "a tie", "fireworks", "computer", "wide screen", "moving")
 DESKTOP = (1300, 900)
 TAP_MIN = 40  # the least height and width of anything to tap, as on the website's phone pages
 
@@ -394,6 +394,40 @@ def check_one_device(browser, url: str, server: str, games: List[str]) -> None:
         phone.healthy()
     finally:
         phone.close()
+
+
+def check_moving(browser, url: str, games: List[str]) -> None:
+    """
+    A game on one device goes online and back (Backlog item 43): Ann's phone moves it online
+    keeping Ann, Bob's phone takes his free seat with the game's full code, then moves the game
+    onto itself; Ann's phone says where it went.
+    """
+    ann = Phone(browser, url, "moving, Ann's phone")
+    bob = Phone(browser, url, "moving, Bob's phone")
+    try:
+        ann.see(ann.id("start-local"), "the home page")
+        ann.id("local-name-0").fill(NAMES[0])
+        ann.id("local-name-1").fill(NAMES[1])
+        ann.id("start-local").click()
+        ann.see(ann.id("start-throw"), "the starting throw")
+        games.append(ann.page.url.rstrip("/").split("/")[-1].split("?")[0])
+        ann.see(ann.id("move"), 'the "Continue online" button').click()
+        ann.see(ann.id("move-seat-0"), "the choice of who plays on this phone").click()
+        full = ann.see(ann.id("free-code"), "the seats still free, with the game's code").inner_text().strip()
+        bob.see(bob.id("open-code"), "Bob's home page").fill(full)
+        bob.id("open-game").click()
+        bob.see(bob.id("take-1"), "Bob's free seat on the invite").click()
+        bob.see(bob.id("starting-throw"), "the game on Bob's phone")
+        ann.until(lambda: ann.id("free-seats").count() == 0, "Ann's phone seeing every seat taken")
+        bob.see(bob.id("move"), 'the "Continue on this device" button').click()
+        bob.see(bob.id("move-here"), 'the "Move the game here" button').click()
+        bob.until(lambda: "👥" in bob.id("bar-code").inner_text(), "the game on Bob's phone alone")
+        ann.see(ann.id("moved-away"), "Ann's phone told the game moved")
+        for phone in (ann, bob):
+            phone.healthy()
+    finally:
+        ann.close()
+        bob.close()
 
 
 def check_online(browser, url: str, games: List[str]) -> None:
@@ -815,7 +849,8 @@ def run(build_url: str, server: str, flows=FLOWS, report=print) -> Tuple[List[st
                       lambda: check_fireworks(browser, build_url)),
                      ("computer", "a game against the computer, phone", lambda: check_computer(browser, url, games)),
                      ("wide screen", "a game for five in a desktop browser",
-                      lambda: check_wide(browser, url, server, games))]
+                      lambda: check_wide(browser, url, server, games)),
+                     ("moving", "a game moved online and back, two phones", lambda: check_moving(browser, url, games))]
             for flow, label, step in steps:
                 if flow not in flows:
                     continue

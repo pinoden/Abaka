@@ -71,8 +71,12 @@ def _render_diffs_switch() -> bool:
 
 
 def render_top_bar(status_html: str, on_leave: Optional[Callable[[], None]] = None,
-                   leave_label: str = "Leave game", full_code: str = "") -> None:
-    """`full_code`: the game's code with its key, shown in the menu to its players, for another device."""
+                   leave_label: str = "Leave game", full_code: str = "",
+                   on_move: Optional[Callable[[], None]] = None, move_label: str = "") -> None:
+    """
+    `full_code`: the game's code with its key, shown in the menu to its players, for another device.
+    `on_move`: moves the game between one device and online play (Backlog item 43), labelled `move_label`.
+    """
     with st.container(horizontal=True, vertical_alignment="center", key="topbar"):
         st.html(f'<div class="ab-topbar">{brand_html()}{status_html}</div>')
         with st.popover(t("Menu"), icon=":material/menu:", width="content"):
@@ -82,6 +86,10 @@ def render_top_bar(status_html: str, on_leave: Optional[Callable[[], None]] = No
                 st.code(full_code, language=None)
             if st.button(t("How to play"), icon=":material/help:", key="menu-rules", use_container_width=True):
                 rules_dialog()
+            if on_move is not None and st.button(move_label, icon=":material/swap_horiz:", key="menu-move",
+                                                 use_container_width=True):
+                on_move()
+                st.rerun()
             if on_leave is not None and st.button(leave_label, icon=":material/logout:", key="menu-leave",
                                                   use_container_width=True):
                 on_leave()
@@ -93,7 +101,9 @@ def render_game(engine: GameEngine, *, me: Optional[int] = None, status_html: st
                 leave_label: str, board_note_html: str = "", results_note_html: str = "",
                 after_results: Optional[Callable[[], None]] = None,
                 below_play: Optional[Callable[[], None]] = None,
-                after_play_card: Optional[Callable[[], None]] = None, full_code: str = "") -> None:
+                after_play_card: Optional[Callable[[], None]] = None, full_code: str = "",
+                on_move: Optional[Callable[[], None]] = None, move_label: str = "",
+                under_top_bar: Optional[Callable[[], None]] = None) -> None:
     """
     Args:
         engine: A GameEngine, or anything shaped like one (see abaka.rooms.RoomEngine).
@@ -104,8 +114,12 @@ def render_game(engine: GameEngine, *, me: Optional[int] = None, status_html: st
         below_play: draws more at the foot of the play card (the reactions of an online game).
         after_play_card: draws a card under the play card (the chat of an online game).
         full_code: the game's code and key, for the menu (render_top_bar).
+        on_move, move_label: the menu's way to move the game to online play or to one device.
+        under_top_bar: draws a card between the top bar and the game (the seats still free).
     """
-    render_top_bar(status_html, on_leave, leave_label, full_code)
+    render_top_bar(status_html, on_leave, leave_label, full_code, on_move, move_label)
+    if under_top_bar is not None:
+        under_top_bar()
     # Up to 4 players fit the usual layout; with 5 the scoreboard gets more room and the dice shrink a little.
     # With 3 players the two cards stack on screens up to 1000px wide, with 4 or 5 up to 1180px
     # (style.py), so the scoreboard does not scroll sideways there.

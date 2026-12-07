@@ -142,6 +142,8 @@ _ERRORS_RU = {
     "At least one player must be a person.": "Хотя бы один игрок должен быть человеком.",
     "That level does not exist.": "Такого уровня нет.",
     "Games against the computer do not count for a club.": "Игры с компьютером не идут в зачёт клуба.",
+    "Only a game being played can move.": "Перенести можно только идущую игру.",
+    "A game with the computer is played on one device.": "Игра с компьютером идёт на одном устройстве.",
     "It is the computer's turn.": "Сейчас ходит компьютер.",
     "This seat is held on another device. Ask to be let in.":
         "Это место закреплено за другим устройством. Попросите, чтобы вас впустили.",
@@ -322,6 +324,23 @@ RU = {
     "Leave": "Выйти",
     "Leave game": "Выйти из игры",
     "Save and leave": "Сохранить и выйти",
+    "Continue online": "Продолжить онлайн",
+    "Continue on this device": "Продолжить на этом устройстве",
+    "This game moved online. Take your seat below, and send the link to the others.":
+        "Игра перешла в онлайн. Займите своё место ниже и отправьте ссылку остальным.",
+    "This game moved to one device. Everyone plays on that screen now.":
+        "Игра перешла на одно устройство. Теперь все играют на том экране.",
+    "The game is online now. Each player opens its link and taps their name. The link is in the address bar, and its full code is {full}.":
+        "Игра теперь онлайн. Каждый открывает её ссылку и нажимает своё имя. Ссылка — в адресной строке, полный код игры — {full}.",
+    "Each player continues on their own device, from where the game is now. Who plays on this device?":
+        "Каждый продолжит на своём устройстве, с того места, где игра сейчас. Кто играет на этом устройстве?",
+    "Nobody: everyone uses their own device": "Никто: у каждого своё устройство",
+    "The game continues on this screen, with everyone taking turns here. The other players' pages leave the game.":
+        "Игра продолжится на этом экране, все ходят здесь по очереди. У остальных игроков страница выйдет из игры.",
+    "Move the game here": "Перенести игру сюда",
+    "Waiting for players to take their seats": "Ждём, пока игроки займут свои места",
+    "{names}: open this link and tap your name.": "{names}: откройте эту ссылку и нажмите своё имя.",
+    "This game moved online. Which player are you?": "Игра перешла в онлайн. Кто вы из игроков?",
     "{names} left.": "{names} больше нет в игре.",
     " You're the host now.": " Теперь ведущий — вы.",
     "{name} joined.": "{name} в игре.",

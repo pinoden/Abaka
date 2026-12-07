@@ -432,6 +432,22 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   continues the game at once (`store.resume_local`, no seat to pick). Devices
   are not remembered for them: the link is the game, and only the device that
   plays it has it.
+- A game moves between one device and online play while it is played (Backlog
+  item 43, PR #89), from the game's menu ("Continue online", "Continue on this
+  device"), and through the API (`move_online`, `move_to_device`).
+  - `store.move_online(code, token, seat, device)`: the room stops being local,
+    every seat gets its own token, this device keeps `seat` (or none), and the
+    other seats are free (`room.free_seats`, saved; `RoomView.free`; the API's
+    `free`). The first device with the game's key takes a free seat with
+    `reclaim` (the API's `rejoin`), and holds it from then on. The invite of
+    such a game asks "Which player are you?".
+  - `store.move_to_device(code, token)`: any seated player makes the room local
+    again with one new token; the others' tokens stop working, their pages go
+    home with "This game moved to one device.", and the chat is deleted.
+  - The game itself (`room.engine`) is not touched: it goes on where it was.
+    Both bump the version and are saved like a move.
+  - Not for a game with the computer (it plays only on one device), nor before
+    the start or after the end.
 - Saving: the store keeps rooms through a repository (`abaka/repository.py`,
   chosen by `abaka_ui._repository()`).
   - Without a database, the app uses `FileRepository`, which writes each room
@@ -905,7 +921,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1904,7 +1920,59 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     - A game nobody plays for 7 days is still deleted: the owner can choose
       a longer time.
 
+43. **A game moves between one device and online play.** Done in PR #89.
+    > "So also players need to be able to switch from one device game to
+    > online and back. Like they played from one device, didn't finish and
+    > want to finish tomorrow online."
+    - In a game on one device, the menu has "Continue online". It asks who plays
+      on this device (or nobody: everyone uses their own). The game goes on
+      online from where it was; a card at the top shows the link to send to the
+      others. Each opens it and taps their own name ("Which player are you?").
+    - In an online game, the menu has "Continue on this device": the game goes
+      on on that screen, everyone taking turns there, and the others' pages say
+      that the game moved.
+    - The same in the phone app, and through the API.
+    - Not for a game against the computer: the computer plays on one device
+      only.
+    - A free seat goes to the first person with the link who taps it: the link
+      is shared with friends, as for a waiting room. Once taken, the seat
+      belongs to that device, as any online seat.
+
 ## Status (2026-12-07)
+
+- **A game moves between one device and online play (owner: "they played from
+  one device, didn't finish and want to finish tomorrow online", Backlog item
+  43):** PR #89.
+  - The store's `move_online` and `move_to_device`, the room's free seats, the
+    game's menu, the invite's "Which player are you?", a card with the link
+    while seats are free; the API's two operations and `free`; the same in the
+    app (a button under the game, its invite, a note when the game moved to
+    another device).
+  - Checked:
+    - 11 new tests (`tests/test_moving_games.py`): the game goes on where it
+      was, the old token stops working, free seats go to the first device
+      with the key and then belong to it, a game with the computer, a waiting
+      room or a finished game cannot move, free seats are saved, a free seat
+      let in after asking is no longer free, the API, and
+      the pages (moved online and back, nobody on this device, no move with
+      the computer).
+    - The website check has a sixth flow: a game on one device on a phone moved
+      online, a desktop takes the other seat by the link, then moves the game
+      onto itself, and the phone is told. With free seats not handed out it
+      failed.
+    - The app: a client test against a real server (52 tests), and a tenth
+      browser flow, two phones doing the same; typecheck, lint.
+    - The test of hostile requests now follows a game that moved to one device
+      (one token for every seat), so later requests still reach it.
+    - Found while writing it: a free seat taken by being let in (`ask`, as an
+      older app does) stayed on the free list, so anyone with the link could
+      then take it. Every handover now takes the seat off the list (`_take`).
+    - Every Python test on 3.13 (437; the 8 database tests skipped, no
+      Postgres running), 3.9 and 3.8; the website check on both local servers;
+      the new screens in Russian on a 360px phone, no sideways scrolling.
+  - Load-test row: no slowdown (29% CPU, 6.3 ms median poll, page run 87 ms).
+
+## Earlier status (2026-12-07, PR #88)
 
 - **Games to come back to later (owner: "a player doesn't have time to finish
   the whole game right away", Backlog item 42):** PR #88.
@@ -3154,7 +3222,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** (since PR #88: 426 on Python 3.13 with a test database and Chromium, none skipped; 424 on 3.9 and on 3.8, where 22 and 82 are skipped. PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #89: 437 on Python 3.13 with a test database and Chromium, none skipped; 435 on 3.9 and on 3.8, where 22 and 85 are skipped. PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3460,6 +3528,38 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-07: a game moves between one device and online play (Claude Code, PR #89)**
+
+- The owner: players who started on one device and did not finish want to
+  finish the next day online, and back.
+- The room changes, the game does not: the same engine, so the board, the
+  turn, the running score and the club stay. Seats change hands; that is all
+  that differs between the two kinds of rooms.
+- Online seats after the move are free until claimed, rather than asked for:
+  - nobody's device holds them yet, so "let in by the seat's own device"
+    (item 37) has nobody to ask;
+  - the link with its key is shared by the players, as a waiting room's link
+    is, where anyone with it takes a free seat. The device that took it holds
+    it afterwards, with every protection of item 37;
+  - the device that moves the game says which player it is, so its own seat
+    is never free. "Nobody" is for a tablet everyone shared.
+- Any seated player can move an online game to their device, without asking
+  the others. It is a game among friends at one table, and the others keep
+  the link, which opens a game on one device anywhere. A vote would leave a
+  game stuck when someone has gone.
+- The pages of the players who lost their seat go home with a note, rather
+  than following the game onto their screen as well: a game on one device is
+  played on one device.
+- Not with the computer: it plays on one device only (item 33).
+- The API's `rejoin` takes a free seat. An app from before this change asks
+  for a seat with its name buttons (`ask`) instead: a free seat has no device
+  that is here, so another player at the table is asked to let it in, which
+  still works. The app now offers the free seats to take ("Which player are
+  you?").
+- The test of hostile requests found that its own bookkeeping lost games that
+  moved to one device (the new token was not kept), so it reached them less;
+  it keeps the token now. Nothing in it was loosened.
 
 **2026-12-07: games to come back to later (Claude Code, PR #88)**
 
