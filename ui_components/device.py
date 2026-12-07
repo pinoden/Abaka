@@ -8,15 +8,23 @@ Streamlit 1.67 a small component keeps the secret in the browser's local storage
 over the page's own connection, as a widget's value: the server knows it a moment after the
 session's first run. Streamlit 1.48 (local runs) has no such components;
 there the secret is a cookie, which a local server does receive.
+
+The same component brings the games this browser played (Backlog item 42): their full codes,
+kept in local storage next to the secret, so "Continue a game" on the home page still lists
+them after the tab was closed. A second small component writes the list when it changes.
+On Streamlit 1.48 the list lasts the session only, as before.
 """
 
-from typing import Optional
+import hashlib
+from typing import List, Optional
 
 import streamlit as st
 
 from abaka.rooms import is_device, new_device
 
 STORAGE_NAME = "abaka_device"     # the name in the browser's local storage, and of the cookie on 1.48
+GAMES_NAME = "abaka_games"        # the browser's games: their full codes, newest first (Backlog item 42)
+GAMES_KEPT = 10                   # at most this many come back from the browser
 COOKIE_RUNS = 3                   # 1.48: a session writes the cookie on this many of its first runs
 GIVE_UP_AFTER = 3                 # checks of a page waiting for the browser's answer (device_wait)
 
@@ -31,14 +39,29 @@ export default function(component) {
     secret = data.offer;
     try { window.localStorage.setItem(data.name, secret); } catch (e) {}
   }
+  let games = [];
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(data.games) || '[]');
+    if (Array.isArray(kept)) games = kept.filter(g => typeof g === 'string' && /^[A-Z0-9-]{1,20}$/.test(g)).slice(0, 10);
+  } catch (e) {}
+  setStateValue('games', games);  // sent with the secret, in the same run
   setStateValue('device', secret);
+}
+"""
+
+# Writes the list it is given. Mounted under a key made from the list, so a new list is a new
+# mount, and a mount runs this once.
+_WRITE_JS = """
+export default function(component) {
+  try { window.localStorage.setItem(component.data.name, JSON.stringify(component.data.games)); } catch (e) {}
 }
 """
 
 try:
     _keeper = st.components.v2.component("abaka_device", js=_JS)
+    _games_writer = st.components.v2.component("abaka_games", js=_WRITE_JS)
 except AttributeError:  # Streamlit 1.48
-    _keeper = None
+    _keeper = _games_writer = None
 
 
 def _nothing() -> None:
@@ -71,13 +94,18 @@ def _ask_the_browser() -> None:
     """
     ss = st.session_state
     with st.container(key="device-keeper"):
-        result = _keeper(key="device-secret", data={"offer": ss.device_offer, "name": STORAGE_NAME},
-                         on_device_change=_nothing)
+        result = _keeper(key="device-secret",
+                         data={"offer": ss.device_offer, "name": STORAGE_NAME, "games": GAMES_NAME},
+                         on_device_change=_nothing, on_games_change=_nothing)
     kept = getattr(result, "device", None)
     if is_device(kept):
+        games = getattr(result, "games", None)
+        ss.browser_games = [g for g in games if isinstance(g, str)][:GAMES_KEPT] if isinstance(games, list) else []
         ss.device = kept
         if ss.pop("device_awaited", False):
             st.rerun()  # a page is waiting to know which browser this is (device_wait)
+        if ss.browser_games and ss.get("on_home"):
+            st.rerun()  # the home page drew "Continue a game" before the browser said which games it has
 
 
 def _keep_in_a_cookie() -> None:
@@ -96,6 +124,30 @@ def _keep_in_a_cookie() -> None:
         with st.container(key="device-keeper"):
             components.html("<script>document.cookie = '%s=%s; path=/; max-age=31536000; SameSite=Lax';</script>"
                             % (STORAGE_NAME, ss.device), height=0)
+
+
+def browser_games() -> Optional[List[str]]:
+    """
+    Once per session: the full codes this browser kept (newest first), as typed by nobody but
+    unchecked all the same; None while the browser has not answered, and on Streamlit 1.48.
+    """
+    return st.session_state.pop("browser_games", None)
+
+
+def remember_games(full_codes: List[str]) -> None:
+    """
+    Keep these games in the browser for the next visit. Only once the browser has said which it
+    had (or a session's first moment would write an empty list over them). Takes no room on the page.
+    """
+    ss = st.session_state
+    if _games_writer is None or not ss.get("device"):
+        return
+    full_codes = list(full_codes)[:GAMES_KEPT]
+    # Drawn on every run, under the same key while the list is the same (no new mount, nothing
+    # written again), so a run cut short before the page got it cannot lose a write.
+    with st.container(key="games-keeper"):
+        _games_writer(key="games-" + hashlib.sha256("|".join(full_codes).encode()).hexdigest()[:16],
+                      data={"name": GAMES_NAME, "games": full_codes})
 
 
 def device() -> Optional[str]:

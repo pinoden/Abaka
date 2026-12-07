@@ -13,6 +13,7 @@ browsers send moves to it and poll it, so both players see every roll and score
 as it happens.
 """
 
+import hmac
 import importlib
 import socket
 import sys
@@ -35,13 +36,14 @@ code_version.load_current()
 
 from abaka.rooms import (  # noqa: E402
     COMPUTER_LEVELS, MAX_PLAYERS, MIN_PLAYERS, RoomEngine, RoomError, RoomStore, clean_name, full_code,
-    normalize_code, split_code, within_limit)
+    is_valid_code, normalize_code, split_code, within_limit)
 from abaka.seats import requests_for  # noqa: E402
 from abaka.bot import SUGGESTED_LEVEL, computer_names, level_name  # noqa: E402
 from abaka.clubs import MAX_CLUB_NAME_LENGTH, ClubError, ClubStore, is_club_code, member_key  # noqa: E402
 from ui_components.actions import forget_action_error  # noqa: E402
 from ui_components.chat import render_chat  # noqa: E402
-from ui_components.device import device_to_keep, device_wait, keep_device, device as _device  # noqa: E402
+from ui_components.device import (browser_games, device_to_keep, device_wait, keep_device,  # noqa: E402
+                                  remember_games, device as _device)
 from ui_components.effects import render_events, render_reaction_bar  # noqa: E402
 from abaka.i18n import LANGUAGES, error, md, players_count, set_language, t  # noqa: E402
 from ui_components.main_ui import (  # noqa: E402
@@ -132,7 +134,11 @@ def main():
     ss.setdefault("my_games", [])      # codes of games this browser played, newest first
     ss.setdefault("my_clubs", [])      # codes of clubs this browser opened, newest first
     set_language(_pick_language())
+    ss.setdefault("game_keys", {})     # code -> key of each game in my_games, to keep them in the browser
     keep_device()  # which browser this is: it holds its seats (Backlog item 37, ui_components/device.py)
+    _bring_back_my_games()
+    remember_games([full_code(c, ss.game_keys[c]) for c in ss.my_games if c in ss.game_keys])
+    ss.on_home = False
 
     store = get_store()
     # ?room= holds a game's full code (code and key): its code alone opens nothing (Backlog item 31).
@@ -153,6 +159,7 @@ def main():
         elif club_code:
             _render_club(store, get_clubs(), club_code)
         else:
+            ss.on_home = True  # the browser's games, when they come, redraw it (ui_components/device.py)
             _render_home(store)
     except RoomError as e:
         # A game went between two looks at it (its last player left it, or an update replaced
@@ -489,6 +496,26 @@ def _show_lobby_notice() -> None:
         ss.lobby_info = None
 
 
+def _bring_back_my_games() -> None:
+    """
+    The games this browser kept from earlier visits (Backlog item 42), after this session's own.
+    Each comes with its key, checked before the game is shown (_render_my_games): the browser's
+    list is only a reminder, and a code alone opens nothing.
+    """
+    ss = st.session_state
+    kept = browser_games()
+    if not kept:
+        return
+    for text in kept:
+        if not isinstance(text, str):
+            continue
+        code, key = split_code(text)
+        if is_valid_code(code) and key and code not in ss.my_games:
+            ss.my_games.append(code)
+            ss.game_keys[code] = key
+    ss.my_games = ss.my_games[:MY_GAMES_KEPT]
+
+
 def _render_my_games(store: RoomStore) -> None:
     """Unfinished games this browser played: one tap to continue (they are saved after every move)."""
     ss = st.session_state
@@ -501,6 +528,10 @@ def _render_my_games(store: RoomStore) -> None:
             view = store.view(code)
         except RoomError:
             continue  # the game is gone: forget it
+        key = ss.game_keys.get(code)
+        if key is not None and not hmac.compare_digest(key, view.key):
+            continue  # not this game's key (a list someone edited, or a code reused): forget it
+        ss.game_keys[code] = view.key
         kept.append(code)  # a finished game is kept: someone may start the next one
         if not (view.started and view.engine.is_game_over()):
             games.append(view)
@@ -655,15 +686,17 @@ def _render_local_game(store: RoomStore, view, token: str) -> None:
 
     def leave() -> None:
         unfinished = not view.engine.is_game_over()
-        _leave_room(info=t("Game {code} is saved. To continue it, open it from this page or enter its full code "
-                           "{full}.", code=code, full=full_code(code, view.key)) if unfinished else None)
+        _leave_room(info=t("Game {code} is saved. Continue it from this page in this browser, or enter its full "
+                           "code {full} on another device.", code=code, full=full_code(code, view.key))
+                    if unfinished else None)
 
     render_game(RoomEngine(get_store, code, token, view.engine, view.version, view.picked, view.rerolled,
                            view.computers, view.computer_level),
                 me=None,
                 status_html=chip(t("Same device · {code}", code=code)), on_play_again=rematch,
-                on_leave=leave, leave_label=t("Leave game"), board_note_html=_series_html(view),
-                results_note_html=_club_result_html(view), after_results=lambda: _club_button(view),
+                # The game is kept either way; while it is unfinished the menu says so (Backlog item 42).
+                on_leave=leave, leave_label=t("Leave game") if view.engine.is_game_over() else t("Save and leave"),
+                board_note_html=_series_html(view), results_note_html=_club_result_html(view), after_results=lambda: _club_button(view),
                 full_code=full_code(code, view.key))
     render_events(code, view.events, view.names, None)  # fireworks and sparkles; no reactions here
 
@@ -999,6 +1032,7 @@ def _enter_room(code: str, token: str) -> None:
     # players, which also brings the game back after a reload or a dropped session.
     st.query_params["room"] = full_code(code, get_store().view(code).key)
     ss.my_games = ([code] + [c for c in ss.get("my_games", []) if c != code])[:MY_GAMES_KEPT]
+    ss.setdefault("game_keys", {})[code] = get_store().view(code).key
 
 
 def _leave_room(notice: str = None, keep_link: bool = False, info: str = None) -> None:
