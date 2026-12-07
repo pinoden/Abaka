@@ -49,12 +49,12 @@ CODE_LENGTH = 5
 # Every game also has a secret key, so that a game's code alone (seen on a screen, said aloud,
 # guessed) opens nothing: its link and its full code carry both, "K7M2Q-8XJ4PN2R" (owner,
 # Backlog item 31). 8 characters of CODE_ALPHABET are 40 bits: a thousand guesses a second
-# would take 17 years on average for one game, and games are deleted after a week unused.
+# would take 17 years on average for one game, and games are deleted after 30 days unused.
 KEY_LENGTH = 8
 MIN_PLAYERS = 2
 MAX_PLAYERS = 5
 MAX_NAME_LENGTH = 20
-ROOM_TTL_SECONDS = 7 * 24 * 60 * 60  # rooms nobody touched for a week are dropped
+ROOM_TTL_SECONDS = 30 * 24 * 60 * 60  # rooms nobody touched for 30 days are dropped (owner, 2026-12-07)
 
 # Rooms in memory (with a save folder; the files stay on disk and are loaded again on demand).
 IDLE_IN_MEMORY_SECONDS = 30 * 60      # no page has looked at the room for this long

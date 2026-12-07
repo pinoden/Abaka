@@ -44,7 +44,6 @@ pip install -r requirements.txt
 
 streamlit run abaka_ui.py   # the app, on port 8501, reachable from your local network
 streamlit run abaka_server.py   # the app and the API for apps (docs/API.md) on one port
-python -m abaka             # the same game in the terminal (python main.py does the same)
 ```
 
 ### The app for phones
@@ -75,7 +74,6 @@ abaka/                 the game itself, no Streamlit
   moves.py             the moves a player can make now, with exact previews
   i18n.py              every text players see, in English and Russian
   api.py               the game as JSON, for apps (Android, iOS): docs/API.md
-  cli.py, render.py    the terminal version
 ui_components/         the Streamlit interface (see ui_components/README.md)
 server/                the server around the game: where its stores save (stores.py),
                        the API over HTTP and a live WebSocket (http.py)
