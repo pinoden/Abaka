@@ -761,6 +761,20 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   to 4 (`MY_GAMES_SHOWN`). It opens no game beyond the 4 it shows, since each
   can be a read from disk, and it forgets games that no longer exist. "Open game" takes a code for both joining and continuing.
   Leaving a same-device game shows "Game CODE is saved..." (`ss.lobby_info`).
+  - The list outlives the session (Backlog item 42, PR #88). The browser keeps
+    the games' full codes in local storage (`abaka_games`, next to the device
+    secret), and the device component sends them with the secret at the
+    start of every session (`ui_components/device.py`). `_bring_back_my_games`
+    adds them after the session's own, and a second component writes the
+    list back when it changes (`remember_games`; it never writes before the
+    browser has answered, so a first moment cannot wipe the list).
+  - A code from the browser is a reminder, not a key: each comes with its
+    key (`ss.game_keys`), and `_render_my_games` shows a game only if the key
+    matches. Seat tokens are never kept in the browser; an online seat comes
+    back by the browser's device secret.
+  - Streamlit 1.48 (local runs) has no such components: there the list lasts
+    the session.
+  - The menu of an unfinished same-device game says "Save and leave".
 - Widgets are styled through the `st-key-<key>` class Streamlit adds to keyed
   elements. Dice are buttons keyed `die-0` to `die-4`; containers keyed
   `card-*` get the card look. Per-render CSS (die faces, picked dice, roll
@@ -891,7 +905,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1874,7 +1888,55 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     - Found and left (Known issues): in a game, the first Escape closes the
       Menu behind the rules and the second closes the rules.
 
-## Status (2026-12-04)
+42. **Games to come back to later.** Done in PR #88.
+    > "Can we add something like "save game" ? Not sure how to implement it,
+    > but a player doesn't have time to finish the whole game right away"
+    - Every game was already saved after every move (item 8), on the server.
+      But the website forgot which games were yours once the tab was closed,
+      so coming back needed the game's link or full code.
+    - Now the browser remembers your games: open the site again, even days
+      later, and "Continue a game" on the home page lists them. One tap
+      carries on where you stopped.
+    - In a game on one device, the menu says "Save and leave".
+    - On another device, the game's full code (in the game's menu) still
+      opens it.
+    - The phone app already worked this way.
+    - A game nobody plays for 7 days is still deleted: the owner can choose
+      a longer time.
+
+## Status (2026-12-07)
+
+- **Games to come back to later (owner: "a player doesn't have time to finish
+  the whole game right away", Backlog item 42):** PR #88.
+  - Games were already saved after every move (item 8). What was lost was the
+    way back: "Continue a game" lived in the browser's session, so after the
+    tab was closed the home page had forgotten the game, and only its link or
+    full code brought it back.
+  - Now the browser remembers its games (full codes in local storage) and the
+    home page lists them on the next visit; one tap carries on. A same-device
+    game's menu says "Save and leave", and the note after it says the game
+    can be continued from the home page in this browser, or by its full code
+    on another device.
+  - Checked:
+    - 3 new page tests (`test_seats.py`): kept games come back (a same-device
+      game straight in, an online one to the browser's own seat); a wrong
+      key, a code alone, a path and a number bring nothing (with the key
+      check taken out, the test fails); the list written to the browser holds
+      full codes, never a token.
+    - The website check's same-device flow now ends with "Save and leave",
+      closes the tab, opens the site in a new tab of the same browser and
+      continues the game from "Continue a game". With the list's writing
+      switched off it failed on both widths.
+    - Every Python test on 3.13 (426; the 8 database tests skipped, no
+      Postgres running), 3.9 and 3.8; the website check on both local servers.
+  - Load-test row: no slowdown (28% CPU, 6.1 ms median poll, page run 89 ms).
+  - The phone app needed nothing: it already keeps its games on the device
+    (10, in its secure storage) and lists them under "Continue a game".
+  - Left for the owner: a game nobody touches for 7 days is deleted
+    (`rooms.ROOM_TTL_SECONDS`). That limit is one of the owner's open
+    decisions (Backlog item 11).
+
+## Earlier status (2026-12-04)
 
 - **A full test of the website and the apps, and a review of the code (owner:
   "do we have only code we need? Is it all optimal? Would a principal
@@ -3092,7 +3154,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** (since PR #87: 423 on Python 3.13 with a test database and Chromium, none skipped; 421 on 3.9 and on 3.8, where 22 and 79 are skipped. PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #88: 426 on Python 3.13 with a test database and Chromium, none skipped; 424 on 3.9 and on 3.8, where 22 and 82 are skipped. PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3398,6 +3460,38 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-07: games to come back to later (Claude Code, PR #88)**
+
+- The owner asked for "save game", because a player does not always have time
+  to finish. The game was saved already; the gap was finding it again. So no
+  Save button: a button players must remember to press, for something that
+  happens anyway, would make them think a game they did not "save" is lost.
+  The menu's "Save and leave" says the same thing in the words the owner used.
+- Where the list lives: in the browser, not the server.
+  - The server could list a device's games only by searching every saved
+    game for its device, or by keeping a new index (one more thing to save
+    and expire). Same-device games do not record a device at all (Decision
+    log, PR #82: the link is the game).
+  - The browser already keeps the device secret in local storage and sends
+    it over the page's connection (PR #82); the full codes travel with it.
+    Not a cookie: Cloud does not pass the page's cookies on (PR #80).
+- What it keeps: full codes, never seat tokens. A full code is what the
+  game's link already holds, and the address bar and the browser's history
+  have it anyway. Online seats come back by the device secret, as before.
+- The browser's list is not trusted: each code must come with the key that
+  opens it, checked before the game is shown. Otherwise a code typed into
+  local storage by hand (or a list from before a code was reused) would show
+  someone else's game, whose key `view()` holds.
+- The list is written only after the browser has said what it had, so a
+  session's first moment never writes an empty list over it. The writer is
+  drawn on every run under a key made from the list, so a run cut short
+  cannot lose a write, and an unchanged list is not written again.
+- When the browser's answer arrives on the home page, the page is drawn
+  again (one run, only when the browser had games), or "Continue a game"
+  would stay empty until the next click.
+- The 7 days after which an untouched game is deleted are unchanged: they
+  are one of the owner's open limits (Backlog item 11).
 
 **2026-12-04: a full test of the website, and a review of the code (Claude Code, PR #87)**
 

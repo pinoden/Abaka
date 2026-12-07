@@ -419,6 +419,41 @@ class TestPages(unittest.TestCase):
         self.assertEqual(page.session_state["room_code"], code)
         self.assertEqual(self.store.seat_of(code, page.session_state["seat_token"]), 1)
 
+    # Backlog item 42: the browser keeps its games (full codes) for the next visit.
+
+    def test_games_kept_by_the_browser_come_back_to_the_home_page(self):
+        local, _ = self.store.create_local(["Ann", "Bob"])
+        local_key = self.store.view(local).key
+        online, ann, bob, link = self.game()
+        home = self.page(device=BOB, browser_games=[rooms.full_code(local, local_key), link])
+        self.assertTrue({f"continue-{local}", f"continue-{online}"} <= self.keys(home))
+        self.go(home.button(key=f"continue-{local}").click())
+        self.assertEqual(home.session_state["room_code"], local)    # a same-device game: straight in
+        home = self.page(device=BOB, browser_games=[link])
+        self.go(home.button(key=f"continue-{online}").click())
+        self.assertEqual(home.session_state["room_code"], online)   # the browser's own seat
+        self.assertEqual(self.store.seat_of(online, home.session_state["seat_token"]), 1)
+
+    def test_a_kept_game_opens_only_with_its_key(self):
+        local, _ = self.store.create_local(["Ann", "Bob"])
+        wrong = local + "-" + ("A" * rooms.KEY_LENGTH if not self.store.view(local).key.startswith("A")
+                               else "B" * rooms.KEY_LENGTH)
+        home = self.page(device=NEW, browser_games=[wrong, local, "../../etc", 42])
+        self.assertNotIn(f"continue-{local}", self.keys(home))
+        self.assertEqual(home.session_state["my_games"], [])        # forgotten: nothing to keep in the browser
+
+    def test_the_games_to_keep_in_the_browser_carry_their_keys(self):
+        written = []
+        with mock.patch("ui_components.device.remember_games", written.append):
+            page = self.page(device=NEW)
+            page.session_state["local_count"] = 2
+            code, token = self.store.create_local(["Ann", "Bob"])
+            key = self.store.view(code).key
+            page = self.page(room=rooms.full_code(code, key), device=NEW)
+            self.assertEqual(page.session_state["room_code"], code)
+            self.go(page)
+        self.assertEqual(written[-1], [rooms.full_code(code, key)])   # never a seat's token
+
     def test_in_the_waiting_room_the_browsers_seat_is_one_tap_away(self):
         code, ann, bob, link = self.game(started=False)
         back = self.page(room=link, device=BOB)

@@ -291,8 +291,8 @@ RU = {
     "Same device · {code}": "Одно устройство · {code}",
     "Online · {code}": "Онлайн · {code}",
     "{code} · {kind} · {names}": "{code} · {kind} · {names}",
-    "Game {code} is saved. To continue it, open it from this page or enter its full code {full}.":
-        "Игра {code} сохранена. Чтобы продолжить, откройте её на этой странице или введите её полный код {full}.",
+    "Game {code} is saved. Continue it from this page in this browser, or enter its full code {full} on another device.":
+        "Игра {code} сохранена. Продолжить её можно с этой страницы в этом браузере, а на другом устройстве — по полному коду {full}.",
     "This game was opened in another tab or device, so this tab no longer controls it.":
         "Эта игра открыта в другой вкладке или на другом устройстве, поэтому эта вкладка больше ею не управляет.",
     "That game is no longer available.": "Эта игра больше недоступна.",
@@ -321,6 +321,7 @@ RU = {
     "Cancel": "Отменить",
     "Leave": "Выйти",
     "Leave game": "Выйти из игры",
+    "Save and leave": "Сохранить и выйти",
     "{names} left.": "{names} больше нет в игре.",
     " You're the host now.": " Теперь ведущий — вы.",
     "{name} joined.": "{name} в игре.",

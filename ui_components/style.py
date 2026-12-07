@@ -325,7 +325,8 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 [class*="st-key-card-ask-"] { border-color: #D97706 !important; background: #FFFBEB; margin-bottom: .6rem; }
 .ab-ask { color: #1F2333; line-height: 1.45; }
 .ab-ask b { display: block; margin-bottom: .2rem; }
-.st-key-device-keeper, [data-testid="stElementContainer"]:has(> .st-key-device-keeper) { display: none !important; }
+.st-key-device-keeper, [data-testid="stElementContainer"]:has(> .st-key-device-keeper),
+.st-key-games-keeper, [data-testid="stElementContainer"]:has(> .st-key-games-keeper) { display: none !important; }
 .ab-wait { display: flex; align-items: center; gap: .6rem; justify-content: center; color: #6B7089; margin: 1rem 0 .4rem; }
 .ab-wait i { width: 10px; height: 10px; border-radius: 50%; background: #4F46E5; animation: ab-pulse 1.4s ease-in-out infinite; }
 @keyframes ab-pulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }

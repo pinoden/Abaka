@@ -75,6 +75,7 @@ class Screen:
 
     def __init__(self, browser, url: str, size: Tuple[int, int], name: str) -> None:
         self.name = name
+        self.url = url
         self.phone = size[0] < 640
         self.context = browser.new_context(viewport={"width": size[0], "height": size[1]}, locale="en-US")
         self.page = self.context.new_page()
@@ -219,7 +220,27 @@ def check_one_device(browser, url: str, size: Tuple[int, int], label: str, games
     s.see(s.app.locator(".st-key-diffs-switch label"), 'the "Row differences" switch').click()
     s.see(s.app.locator("table.ab-board.ab-diffs"), "the column of row differences, switched on")
     s.healthy()
+    come_back_later(s, games[-1])
     s.close()
+
+
+def come_back_later(s: Screen, code: str) -> None:
+    """
+    "Save and leave", the tab closed, the site opened again in a new tab of the same browser: the
+    game is under "Continue a game", and one tap carries it on (Backlog item 42).
+    """
+    s.see(s.app.get_by_role("button", name="Menu"), "the Menu button").click()
+    s.see(s.app.get_by_role("button", name="Save and leave"), 'the menu\'s "Save and leave"').click()
+    s.see(s.app.get_by_text(f"Game {code} is saved."), "the note that the game is saved")
+    s.page.close()  # a new tab is a new session: only the browser remembers the game now
+    s.page = s.context.new_page()
+    s.page.on("pageerror", lambda e: s.errors.append(str(e)))
+    s.page.goto(s.url, timeout=START_MS)
+    s.app = s._app_frame()
+    s.see(s.app.get_by_text("Continue a game"), '"Continue a game" in a new tab', START_MS)
+    s.see(s.key(f"continue-{code}"), f"game {code} under \"Continue a game\" in a new tab").click()
+    s.see(s.key("roll"), "the saved game carried on, with its Roll dice button")
+    s.healthy()
 
 
 def check_computer(browser, url: str, size: Tuple[int, int], label: str, games: List[str]) -> None:
