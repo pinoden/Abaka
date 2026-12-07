@@ -225,8 +225,12 @@ class RoomView:
                  club: Optional[str] = None, results: Optional[List[dict]] = None,
                  picked: tuple = (), rerolled: tuple = (), picks: int = 0, events: tuple = (),
                  chat: tuple = (), last_event_id: int = 0, key: str = "", computers: tuple = (),
-                 computer_level: Optional[str] = None, asks: tuple = (), held: tuple = ()) -> None:
+                 computer_level: Optional[str] = None, asks: tuple = (), held: tuple = (),
+                 free: tuple = ()) -> None:
         self.code = code
+        # Seats of a game moved online that no device holds yet (Backlog item 43): the first
+        # device with the game's link takes one (reclaim).
+        self.free = free
         self.held = held              # per seat: whether a device holds it (False: taken before devices were kept)
         # Devices asking to be let in to a seat: {"seat", "open"}. The seat's own page answers
         # at any time; the other players only once it is `open` (the seat's device is not here).
@@ -316,6 +320,9 @@ class _Room:
         # page last checked the game, the requests to be let in (per seat: "ticket", "device",
         # "polled", "open", "answer"), and when a seat last refused one.
         self.devices: List[Optional[str]] = []
+        # Seats of a game moved from one device to online play that nobody has taken yet (saved).
+        # The first device with the game's link takes one; until then it holds no device.
+        self.free_seats: List[int] = []
         self.here: Dict[int, float] = {}
         self.asks: Dict[int, dict] = {}
         self.ask_refused: Dict[int, float] = {}
@@ -345,7 +352,7 @@ class _Room:
             "version": self.version, "games_played": self.games_played, "updated_at": self.updated_at,
             "club": self.club, "results": [dict(r, scores=list(r["scores"])) for r in self.results],
             "computers": list(self.computers), "computer_level": self.computer_level,
-            "devices": list(self.devices),
+            "devices": list(self.devices), "free_seats": list(self.free_seats),
         }
 
     @classmethod
@@ -368,6 +375,8 @@ class _Room:
         room.computer_level = level if level in COMPUTER_LEVELS else COMPUTER_LEVEL
         devices = [x if isinstance(x, str) else None for x in d.get("devices") or []]
         room.devices = (devices + [None] * len(room.names))[:len(room.names)]
+        room.free_seats = sorted({int(x) for x in d.get("free_seats") or []
+                                  if 0 <= int(x) < len(room.names) and room.devices[int(x)] is None})
         room.last_seen = time.time()
         return room
 
@@ -604,12 +613,75 @@ class RoomStore:
                 raise RoomError("That seat does not exist.")
             if room.local:
                 return room.tokens[0]
-            if not _same_device(room.devices[seat], _device_hash(device)):
-                raise NotYours("This seat is held on another device. Ask to be let in.")
-            token = self._take(room, seat, room.devices[seat])
-            pending = self._snapshot(room)
+            mine = _device_hash(device)
+            if seat in room.free_seats and mine is not None:
+                room.asks.pop(seat, None)     # a seat of a game moved online: the first device takes it
+                token = self._take(room, seat, mine)
+                pending = self._snapshot(room)
+            else:
+                if not _same_device(room.devices[seat], mine):
+                    raise NotYours("This seat is held on another device. Ask to be let in.")
+                token = self._take(room, seat, room.devices[seat])
+                pending = self._snapshot(room)
         self._write(pending)
         return token
+
+    def move_online(self, code: str, token: str, seat: Optional[int], device: Optional[str]) -> Optional[str]:
+        """
+        A same-device game goes on online (Backlog item 43): each player on a device of their own.
+        This device keeps `seat` (None: none of them, as a screen the players shared), and returns
+        its new token; every other seat is free until the first device with the game's link takes
+        it (reclaim). The game itself goes on where it was. Not for a game with the computer, which
+        plays only on one device.
+        """
+        with self._lock:
+            room = self._get(code)
+            if not room.local or token not in room.tokens:
+                raise NotSeated()
+            if room.engine is None or room.engine.is_game_over():
+                raise RoomError("Only a game being played can move.")
+            if room.computers:
+                raise RoomError("A game with the computer is played on one device.")
+            mine = _device_hash(device)
+            if seat is not None and (not 0 <= seat < len(room.names) or mine is None):
+                raise RoomError("That seat does not exist.")
+            room.local = False
+            room.tokens = [secrets.token_urlsafe(16) for _ in room.names]
+            room.devices = [mine if i == seat else None for i in range(len(room.names))]
+            room.free_seats = [i for i in range(len(room.names)) if i != seat]
+            room.here, room.asks, room.ask_refused = {}, {}, {}
+            room.picked, room.rerolled = (), ()
+            room.touch()
+            pending = self._snapshot(room)
+        self._write(pending)
+        return room.tokens[seat] if seat is not None else None
+
+    def move_to_device(self, code: str, token: str) -> str:
+        """
+        An online game goes on on this device alone, as a same-device game (Backlog item 43): any
+        seated player may do it, for the whole table. The other players' tokens stop working; the
+        game's link still opens it, on any device, as any same-device game's does. Returns the
+        token that plays every seat.
+        """
+        with self._lock:
+            room = self._get(code)
+            if room.local or token not in room.tokens:
+                raise NotSeated()
+            if room.engine is None or room.engine.is_game_over():
+                raise RoomError("Only a game being played can move.")
+            new = secrets.token_urlsafe(16)
+            room.local = True
+            room.tokens = [new] * len(room.names)
+            room.devices = [None] * len(room.names)
+            room.free_seats = []
+            room.here, room.asks, room.ask_refused = {}, {}, {}
+            room.picked, room.rerolled = (), ()
+            room.chat = []  # the chat is for online games
+            room._next_id()  # the other pages notice at once
+            room.touch()
+            pending = self._snapshot(room)
+        self._write(pending)
+        return new
 
     def device_seat(self, code: str, key: Optional[str], device: Optional[str]) -> Optional[int]:
         """The seat of this game that this device holds (it may reclaim it), or None."""
@@ -724,6 +796,8 @@ class RoomStore:
         token = secrets.token_urlsafe(16)
         room.tokens[seat] = token
         room.devices[seat] = device
+        if seat in room.free_seats:  # however it was taken (reclaim, or let in after asking): no longer free
+            room.free_seats.remove(seat)
         room.here.pop(seat, None)
         room.touch()
         return token
@@ -789,7 +863,8 @@ class RoomStore:
                             room.computer_level if room.computers else None,
                             tuple({"seat": seat, "open": request["open"]}
                                   for seat, request in sorted(room.asks.items()) if request["answer"] is None),
-                            tuple(held is not None for held in room.devices))
+                            tuple(held is not None for held in room.devices),
+                            tuple(room.free_seats))
 
     def seen(self, code: str, token: Optional[str] = None):
         """

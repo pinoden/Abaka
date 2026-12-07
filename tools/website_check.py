@@ -19,6 +19,9 @@ It checks, at a desktop and a phone width:
   and the computer playing its turn by itself (its mark on the turn, then its move in the
   "Last move" line), until the player's turn comes back, with the computer's final dice
   left on the table until the player rolls;
+- a game on one device moved online (the phone keeps the first player, a desktop takes the
+  other seat by the link), then moved onto the desktop alone, the phone told;
+- after the one-device game: "Save and leave", and the game continued from a new tab;
 - on every page: no error box, no page error, and on the phone no sideways scrolling.
 
 Test games are played by "Test Ann" and "Test Bob" (or "Test Ann" and the computer). With --cleanup and $ABAKA_DATABASE_URL,
@@ -49,7 +52,7 @@ NAMES = ("Test Ann", "Test Bob")  # the players of the check's games
 WAIT_MS = 30000    # for what a page shows after a click, or after another screen's move
 START_MS = 150000  # for a page's first view (the live app may be waking up)
 COMPUTER = "Computer"  # the computer's seat in the check's game against it (English page)
-FLOWS = ("home", "one device", "online", "computer")
+FLOWS = ("home", "one device", "online", "computer", "moving")
 
 
 class Problem(Exception):
@@ -282,6 +285,43 @@ def check_computer(browser, url: str, size: Tuple[int, int], label: str, games: 
     s.close()
 
 
+def check_moving(browser, url: str, games: List[str]) -> None:
+    """
+    A game on one device goes online and back (Backlog item 43): started on a phone, moved
+    online with the phone keeping the first player; a desktop opens the link and takes the
+    other seat; then the desktop moves the game onto itself, and the phone is told.
+    """
+    ann = Screen(browser, url + "?lang=en", PHONE, "a game moved online, the phone")
+    ann.see(ann.app.get_by_label("Player 1"), "the Player 1 box", START_MS).fill(NAMES[0])
+    ann.see(ann.app.get_by_label("Player 2"), "the Player 2 box").fill(NAMES[1])
+    ann.see(ann.app.get_by_role("button", name="Start game"), 'the "Start game" button').click()
+    ann.see(ann.app.get_by_text("Who goes first?"), '"Who goes first?"')
+    full = ann.room()
+    games.append(full.split("-")[0])
+    ann.see(ann.app.get_by_role("button", name="Menu"), "the Menu button").click()
+    ann.see(ann.app.get_by_role("button", name="Continue online"), 'the menu\'s "Continue online"').click()
+    ann.see(ann.key("move-seat-0"), "the choice of who plays on this device").click()
+    ann.see(ann.app.get_by_text("Waiting for players to take their seats"), "the card of the seats still free")
+    ann.see(ann.app.get_by_text(re.compile(r"Online · ")), "the game as an online game")
+
+    bob = Screen(browser, f"{url}?room={full}&lang=en", DESKTOP, "a game moved online, the desktop")
+    bob.see(bob.app.get_by_text("Which player are you?"), "the invite's free seats", START_MS)
+    bob.see(bob.key("take-1"), f"{NAMES[1]}'s free seat").click()
+    bob.see(bob.app.get_by_text(re.compile(r"Online · ")), "the desktop seated in the game")
+    ann.until(lambda: ann.app.get_by_text("Waiting for players to take their seats").count() == 0,
+              "the phone seeing every seat taken")
+
+    bob.see(bob.app.get_by_role("button", name="Menu"), "the Menu button").click()
+    bob.see(bob.app.get_by_role("button", name="Continue on this device"),
+            'the menu\'s "Continue on this device"').click()
+    bob.see(bob.key("move-here"), 'the "Move the game here" button').click()
+    bob.see(bob.app.get_by_text(re.compile(r"Same device · ")), "the game on the desktop alone")
+    ann.see(ann.app.get_by_text("This game moved to one device."), "the phone told the game moved")
+    for screen in (ann, bob):
+        screen.healthy()
+        screen.close()
+
+
 def check_online(browser, url: str, games: List[str]) -> None:
     """An online game: the host on a desktop, the guest on a phone."""
     host = Screen(browser, url + "?lang=en", DESKTOP, "an online game, the host (desktop)")
@@ -384,6 +424,8 @@ def run(url: str, flows=FLOWS, report=print) -> Tuple[List[str], List[str]]:
             if "computer" in flows:
                 step("a game against the computer, phone",
                      lambda: check_computer(browser, url, PHONE, "phone", games))
+            if "moving" in flows:
+                step("a game moved online and back, phone and desktop", lambda: check_moving(browser, url, games))
         finally:
             browser.close()
     return problems, [g for g in games if g]

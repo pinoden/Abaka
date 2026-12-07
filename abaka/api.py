@@ -270,6 +270,26 @@ def _rejoin(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict
     return _entered(store, clubs, code, store.reclaim(code, req.number("seat", low=0), req.key(), req.device()))
 
 
+def _move_online(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
+    """
+    A same-device game goes on online (Backlog item 43). `seat`: the player on this device (with
+    `device`), or null for none. The other seats are free until a device with the game's key
+    takes one (`rejoin`). The answer is this device's seat (`token` null with none) and its state.
+    """
+    code, token = req.code(), req.token()
+    seat = req.number("seat", low=0) if req.get("seat") is not None else None
+    new = store.move_online(code, token, seat, req.device(needed=seat is not None))
+    if new is None:
+        return {"code": code, "token": None, "state": _state(store, clubs, code)}
+    return _entered(store, clubs, code, new)
+
+
+def _move_to_device(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
+    """An online game goes on on this device alone, as a same-device game (Backlog item 43)."""
+    code = req.code()
+    return _entered(store, clubs, code, store.move_to_device(code, req.token()))
+
+
 def _new_device(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     """A secret for a device to keep and send as `device`: it holds the device's seats (rooms.py)."""
     return {"device": new_device()}
@@ -416,6 +436,8 @@ _OPS: Dict[str, Callable[[_Request, RoomStore, Optional[ClubStore]], dict]] = {
     "asked": _asked,
     "answer": _after(_answer, move=False),
     "resume": _resume,
+    "move_online": _move_online,
+    "move_to_device": _move_to_device,
     "state": _get_state,
     "seen": _seen,
     "throw": _after(lambda req, store, code, token, v: store.throw_for_start(code, token, expected_version=v)),
@@ -482,6 +504,8 @@ def _state(store: RoomStore, clubs: Optional[ClubStore], code: str, token: Optio
         # Devices asking to be let in to a seat, which this player may answer (`answer`): seats.py.
         "asks": [] if view.local else requests_for(view.asks, view.names, seat),
         "held": None,  # for a device without a seat that sends `device`: the seat it may take back (`rejoin`)
+        # Seats of a game moved online that nobody holds yet: any device with the key takes one (`rejoin`).
+        "free": list(view.free),
     }
     if seat is None:
         state["can"] = ["resume"] if view.local else (
@@ -510,6 +534,8 @@ def _state(store: RoomStore, clubs: Optional[ClubStore], code: str, token: Optio
             can += (["score"] if score else []) + (["cross"] if cross else [])
     if engine is not None and not view.local:
         can += ["react"] if phase == "over" else ["react", "say"]
+    if phase in ("starting_throw", "playing") and not view.computers:
+        can.append("move_online" if view.local else "move_to_device")
     if state["asks"]:
         can.append("answer")
 

@@ -565,6 +565,8 @@ class TestHostileRequests(unittest.TestCase):
             state = answer.get("state") if isinstance(answer, dict) and "token" in answer else None
             if state and state["code"] == code and state["you"] is not None:
                 tokens[state["you"]:state["you"] + 1] = [answer["token"]]
+            elif state and state["code"] == code and state["local"] and state["seated"]:
+                tokens[:] = [answer["token"]] * len(tokens)  # moved to one device: one token plays every seat
             if outcome == "not_found" and isinstance(request, dict) and request.get("code") == code and len(games) > 3:
                 games.remove(game)  # closed by a leave: no longer there to ask about
         # The requests got past the first checks: every kind of answer came up.

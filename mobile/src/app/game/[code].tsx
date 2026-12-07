@@ -26,7 +26,7 @@ import { errorText } from '@/lib/errors';
 import { feelEffect, feelThrow } from '@/lib/feel';
 import { nothingShown, type Show, showsFor } from '@/lib/shows';
 import { fullCode, splitCode } from '@/lib/codes';
-import { forgetGame, keyFor, saveGame, tokenFor, updateGame } from '@/lib/storage';
+import { forgetGame, forgetSeat, keyFor, saveGame, tokenFor, updateGame } from '@/lib/storage';
 
 /** The moves that throw dice: the phone knocks as they leave the hand. */
 const THROWS = ['throw', 'roll', 'reroll'];
@@ -53,6 +53,11 @@ export default function GameScreen() {
   const [busy, setBusy] = useState(false);
   const [openedAt, setOpenedAt] = useState<number | null>(null); // the version this screen first drew
   const resuming = useRef(false);
+  // Moving the game between one device and online play (Backlog item 43): the card asking how,
+  // whether this screen's seat was an online one, and whether the game went to another device.
+  const [moving, setMoving] = useState(false);
+  const wasOnline = useRef(false);
+  const [movedAway, setMovedAway] = useState(false);
   const leaving = useRef(false); // giving up the seat: what the server says meanwhile is not for the screen
   // Bubbles and effects playing over the screen, and what of the game's news it has taken in.
   const [shows, setShows] = useState<Show[]>([]);
@@ -97,6 +102,12 @@ export default function GameScreen() {
         for (const show of fresh) {
           const words = show.kind === 'effect' ? [show.title, show.text] : [show.who, show.label];
           AccessibilityInfo.announceForAccessibility?.(words.filter(Boolean).join('. '));
+        }
+        if (next.seated) wasOnline.current = !next.local;
+        // An online game another player moved to their device: say so, rather than play on here too.
+        if (!next.seated && next.local && wasOnline.current) {
+          setMovedAway(true);
+          return;
         }
         // A game on one device opened from its code: carry on at once (no seat to pick).
         if (!next.seated && next.can.includes('resume') && !resuming.current) {
@@ -169,6 +180,33 @@ export default function GameScreen() {
     if (seated) updateGame(code, { names: names.split('\n'), over });
   }, [code, seated, over, names]);
 
+  /**
+   * The game goes online (`seat`: the player on this device, or null for none), or onto this
+   * device alone. Online with no seat here, the screen turns to the invite, with every seat free.
+   */
+  const move = async (seat: number | null) => {
+    if (!state || !token) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const op = state.local ? 'move_online' : 'move_to_device';
+      const answer = await connection.request<{ code: string; token: string | null; state: State }>(
+        op, state.local ? { code, token, seat } : { code, token });
+      setMoving(false);
+      if (answer.token) {
+        await keepSeat({ code: answer.code, token: answer.token, state: answer.state });
+      } else {
+        await forgetSeat(code);
+        setState(answer.state);
+        setToken(null);
+      }
+    } catch (e) {
+      setError(errorText(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** To the home page. The seat is kept: the game is there under "Continue a game". */
   const goHome = () => router.dismissTo('/');
 
@@ -201,6 +239,15 @@ export default function GameScreen() {
         <Button label={t('Go to start')} onPress={() => router.dismissTo('/')} />
       </Card>
     );
+  } else if (movedAway) {
+    body = (
+      <Card testID="moved-away">
+        <Notice tone="info" text={t('This game moved to one device. Everyone plays on that screen now.')} />
+        <Button label={t('Go to start')} onPress={() => router.dismissTo('/')} />
+      </Card>
+    );
+  } else if (moving && state?.seated && state.game) {
+    body = <Moving state={state} busy={busy} move={move} cancel={() => setMoving(false)} />;
   } else if (gone) {
     body = (
       <Card testID="gone">
@@ -218,8 +265,19 @@ export default function GameScreen() {
   } else if (state.phase === 'waiting') {
     body = <WaitingRoom state={state} act={act} busy={busy} onLeave={leave} />;
   } else if (state.game) {
-    body = <Table state={state} game={state.game} act={act} pick={pick} talk={talk} busy={busy}
-                  openedAt={openedAt ?? state.version} />;
+    const canMove = state.can.includes('move_online') || state.can.includes('move_to_device');
+    body = (
+      <>
+        <FreeSeats state={state} />
+        <Table state={state} game={state.game} act={act} pick={pick} talk={talk} busy={busy}
+               openedAt={openedAt ?? state.version} />
+        {canMove ? (
+          <Button kind="quiet" testID="move" disabled={busy}
+                  label={state.local ? t('Continue online') : t('Continue on this device')}
+                  onPress={() => setMoving(true)} />
+        ) : null}
+      </>
+    );
   }
 
   return (
@@ -253,6 +311,62 @@ export default function GameScreen() {
       )) : null}
       {body}
     </Screen>
+  );
+}
+
+/** How the game moves (Backlog item 43): online, choosing who plays on this device; or onto this device. */
+function Moving({ state, busy, move, cancel }: {
+  state: State;
+  busy: boolean;
+  move: (seat: number | null) => void;
+  cancel: () => void;
+}) {
+  const { t } = useApp();
+  return (
+    <Card testID="moving">
+      {state.local ? (
+        <>
+          <Title>{t('Continue online')}</Title>
+          <Muted>{t('Each player continues on their own device, from where the game is now. Who plays on this device?')}</Muted>
+          {state.names.map((player, seat) => (
+            <Button key={seat} testID={`move-seat-${seat}`} label={player} disabled={busy} onPress={() => move(seat)} />
+          ))}
+          <Button kind="secondary" testID="move-seat-none" label={t('Nobody: everyone uses their own device')}
+                  disabled={busy} onPress={() => move(null)} />
+        </>
+      ) : (
+        <>
+          <Title>{t('Continue on this device')}</Title>
+          <Muted>{t("The game continues on this screen, with everyone taking turns here. The other players' pages leave the game.")}</Muted>
+          <Button testID="move-here" label={t('Move the game here')} disabled={busy} onPress={() => move(null)} />
+        </>
+      )}
+      <Button kind="quiet" testID="move-cancel" label={t('Cancel')} disabled={busy} onPress={cancel} />
+    </Card>
+  );
+}
+
+/** While seats of a game moved online wait for their players: who, and the code to send them. */
+function FreeSeats({ state }: { state: State }) {
+  const { t } = useApp();
+  const free = state.free ?? [];
+  if (!free.length) return null;
+  const share = async () => {
+    try {
+      await Share.share({ message: fullCode(state.code, state.key) });
+    } catch {
+      // Sharing is not offered here: the code is on the screen.
+    }
+  };
+  return (
+    <Card testID="free-seats">
+      <Title>{t('Waiting for players to take their seats')}</Title>
+      <Muted>{t('{names}: open this link and tap your name.', { names: free.map((s) => state.names[s] ?? '').join(', ') })}</Muted>
+      <Text testID="free-code" selectable style={styles.code} accessibilityLabel={fullCode(state.code, state.key)}>
+        {state.code}{'\n'}<Text style={styles.codeKey}>{state.key}</Text>
+      </Text>
+      <Button kind="secondary" label={t('Invite a friend')} onPress={share} />
+    </Card>
   );
 }
 
@@ -337,6 +451,31 @@ function Invite({ state, code, gameKey, busy, takeSeat, keepSeat, lost }: {
     );
   }
   const held = state.held ?? null;
+  const free = state.free ?? [];
+  if (free.length) {
+    // A game moved online from one device (Backlog item 43): its free seats go to whoever has its code.
+    return (
+      <Card testID="invite">
+        {note ? <Notice text={note} /> : null}
+        <Title>{t('This game moved online. Which player are you?')}</Title>
+        {held !== null ? (
+          <Button testID="come-back" label={t('Continue as {name}', { name: state.names[held] ?? '' })}
+                  disabled={busy} onPress={() => takeSeat('rejoin', { seat: held })} />
+        ) : null}
+        {free.map((seat) => (
+          <Button key={seat} testID={`take-${seat}`} label={state.names[seat] ?? ''} disabled={busy}
+                  onPress={() => takeSeat('rejoin', { seat })} />
+        ))}
+        {state.names.some((_, seat) => !free.includes(seat) && seat !== held) ? (
+          <Muted>{t('Are you one of the players? Ask to come back as:')}</Muted>
+        ) : null}
+        {state.names.map((player, seat) => (free.includes(seat) || seat === held ? null : (
+          <Button key={seat} kind="secondary" testID={`rejoin-${seat}`} label={player} disabled={busy}
+                  onPress={() => ask(seat)} />
+        )))}
+      </Card>
+    );
+  }
   return (
     <Card testID="invite">
       {lost ? <Notice text={t('This game was opened in another tab or device, so this tab no longer controls it.')} /> : null}

@@ -116,6 +116,11 @@ export function updateGame(code: string, now: Pick<SavedGame, 'names' | 'over'>)
   });
 }
 
+/** Keep a game, without a seat in it: its seat went elsewhere, and its key still opens it. */
+export function forgetSeat(code: string): Promise<void> {
+  return inTurn(() => write(tokenKey(code), null));
+}
+
 export function forgetGame(code: string): Promise<void> {
   return inTurn(async () => {
     await write(tokenKey(code), null);

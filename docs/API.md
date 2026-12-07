@@ -130,6 +130,8 @@ Come back to a seat on the device that holds it (the token was lost): `code`,
 (its requests are refused with `not_seated`). Answer: `{"code", "token", "state"}`.
 A device that does not hold the seat, or a request without `device`, is refused
 with `not_yours`: ask to be let in.
+A free seat (the state's `free`, after `move_online`) goes to the first device
+that asks for it this way, which then holds it.
 
 #### `device`
 No fields → `{"device": "..."}`: a new secret for the device to keep. Ask once, on
@@ -165,6 +167,23 @@ language; show them as plain text.
 #### `resume`
 Carry on with a game played on one device from its `code` and `key`: answers with
 its token. An online game is `refused`.
+
+#### `move_online`
+A game on one device goes on online, each player on a device of their own
+(Backlog item 43): `code`, `token`, `seat` (the player on this device, or null for
+none) and `device` (needed with a seat) → `{"code", "token", "state"}`. The game
+goes on where it was. This device holds `seat`, with the new `token` (null with no
+seat); every other seat is free (the state's `free`) until a device with the
+game's key takes it with `rejoin`, which then holds it as any seat. The old token
+stops working. `refused` for a game with the computer (it plays on one device
+only), and before the game started or after it ended.
+
+#### `move_to_device`
+An online game goes on on this device alone, as a game on one device: `code`,
+`token` → `{"code", "token", "state"}`. Any seated player may, for the whole
+table. Every other seat's token stops working (their states turn unseated); the
+game's link opens it on any device, as any game on one device. Its chat is
+deleted.
 
 #### `state`
 The game as the holder of `token` sees it: `code`, `token` (optional), `key`
@@ -308,7 +327,8 @@ them: ask for the rules again rather than keeping them in the app.
   "club_result": null,
   "asks": [{"seat": 0, "name": "Ann", "yours": false, "title": "Ann asks to come back",
             "text": "Someone on another device asks to play as Ann. Let them in only if you know it is Ann."}],
-  "held": null
+  "held": null,
+  "free": []
 }
 ```
 
@@ -337,6 +357,7 @@ them: ask for the rules again rather than keeping them in the app.
 | `club_result` | After a club game: `club` (its name) and `players` (`name`, `score`, `change`, `rating`). |
 | `asks` | Devices asking to be let in to a seat, which this player may answer now (`answer`): `seat`, `name`, `yours`, `title`, `text`. Empty for anyone without a seat. |
 | `held` | Without a seat, when the request had `device`: the seat this device holds and may `rejoin`, or null. |
+| `free` | Seats of a game moved online (`move_online`) that no device holds yet. `rejoin` with `device` takes one: offer them as "Which player are you?". |
 
 ### `can`
 
@@ -351,6 +372,7 @@ them: ask for the rules again rather than keeping them in the app.
 | `score`, `cross` | Dice on the table and something to write (or cross out). |
 | `rematch` | The game is over. |
 | `react`, `say` | Online games, once they have started (`say` until the game is over). |
+| `move_online`, `move_to_device` | While the game is played (the starting throw included), without computers: a game on one device may go online, an online game to this device. |
 
 ### `game`
 
