@@ -6,7 +6,6 @@ from collections import Counter
 from .models import Category, Die, is_school, roll_dice, roll_die
 from .scoring import score_category
 from .player import PlayerState
-from .render import render_scoreboard, label_for
 from .school import record_school
 from .bonus import after_record as _after_record_bonus
 
@@ -209,15 +208,6 @@ class GameEngine:
 
     def calculate_final_scores(self):
         return {p.name: p.calculate_score() for p in self.players}
-
-    # ----- rendering -----
-    def _category_label(self, cat: Category) -> str:
-        # kept for CLI compatibility
-        return label_for(cat)
-
-    def print_scoreboard(self) -> None:
-        for line in render_scoreboard(self):
-            print(line)
 
     # ----- utilities -----
     def leftmost_slot(self, player: PlayerState, category: Category) -> int:

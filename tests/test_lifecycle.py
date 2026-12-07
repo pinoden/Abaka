@@ -107,15 +107,28 @@ class TestDisk(Base):
     def test_expired_files_are_deleted_at_start_and_when_opened(self):
         old, _ = self.store.create_local(["Ann", "Bob"])
         stale, _ = self.store.create_local(["Cy", "Dee"])
-        week_ago = time.time() - rooms.ROOM_TTL_SECONDS - 60
-        os.utime(self.dir / f"{old}.json", (week_ago, week_ago))  # not written for a week
+        long_ago = time.time() - rooms.ROOM_TTL_SECONDS - 60
+        os.utime(self.dir / f"{old}.json", (long_ago, long_ago))  # not written for longer than games are kept
         data = json.loads((self.dir / f"{stale}.json").read_text())
-        data["updated_at"] = week_ago  # fresh file, old game
+        data["updated_at"] = long_ago  # fresh file, old game
         (self.dir / f"{stale}.json").write_text(json.dumps(data))
         again = RoomStore(save_dir=self.dir)
         self.assertFalse((self.dir / f"{old}.json").exists())  # deleted at start
         self.assertFalse(again.exists(stale))
         self.assertFalse((self.dir / f"{stale}.json").exists())  # deleted when opened
+
+    def test_a_game_left_for_three_weeks_is_still_there(self):
+        # The owner (2026-12-07): games are kept 30 days, so one left half played comes back.
+        self.assertEqual(rooms.ROOM_TTL_SECONDS, 30 * 24 * 3600)
+        code, token = self.store.create_local(["Ann", "Bob"])
+        weeks_ago = time.time() - 21 * 24 * 3600
+        os.utime(self.dir / f"{code}.json", (weeks_ago, weeks_ago))
+        data = json.loads((self.dir / f"{code}.json").read_text())
+        data["updated_at"] = weeks_ago
+        (self.dir / f"{code}.json").write_text(json.dumps(data))
+        again = RoomStore(save_dir=self.dir)
+        self.assertTrue(again.exists(code))
+        self.assertTrue((self.dir / f"{code}.json").exists())
 
     def test_unreadable_files_are_quarantined(self):
         (self.dir / "AB2CD.json").write_text("{not json")
@@ -127,8 +140,8 @@ class TestDisk(Base):
         code, _ = self.store.create_local(["Ann", "Bob"])
         self.age(code, rooms.IDLE_IN_MEMORY_SECONDS + 5)
         self.sweep()
-        week_ago = time.time() - rooms.ROOM_TTL_SECONDS - 60
-        os.utime(self.dir / f"{code}.json", (week_ago, week_ago))
+        long_ago = time.time() - rooms.ROOM_TTL_SECONDS - 60
+        os.utime(self.dir / f"{code}.json", (long_ago, long_ago))
         self.sweep()
         self.assertFalse((self.dir / f"{code}.json").exists())
 

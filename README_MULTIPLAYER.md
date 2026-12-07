@@ -55,6 +55,6 @@ lives on that server.
 Every game is saved after every move: in the database, if the app has one (the
 live app does; see `DEPLOYMENT_GUIDE.md`), and on the server's disk. It
 survives a page refresh, an update of the app and a restart. Games nobody has
-played for 7 days are deleted. Without a database, on Streamlit Community
+played for 30 days are deleted. Without a database, on Streamlit Community
 Cloud a reboot from the dashboard or the app going to sleep may start from an
 empty disk, and saved games would be lost then.

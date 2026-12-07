@@ -49,7 +49,7 @@ class TestFileRepository(unittest.TestCase):
     def test_prune_deletes_old_rooms_except_those_kept(self):
         for code in ("OLD22", "KEPT2", "NEW22"):
             self.repo.save(code, 1, {"code": code})
-        week_ago = time.time() - 7 * 24 * 3600
+        week_ago = time.time() - rooms.ROOM_TTL_SECONDS
         for code in ("OLD22", "KEPT2"):
             os.utime(self.folder / f"{code}.json", (week_ago, week_ago))
         self.assertEqual(self.repo.prune(time.time() - 3600, keep={"KEPT2"}), 1)

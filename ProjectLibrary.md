@@ -27,7 +27,6 @@ streamlit run abaka_server.py                         # the app and the API for 
 pip install -r requirements-dev.txt && python -m playwright install chromium-headless-shell   # for the website check
 python tools/website_check.py                         # the live website in a real browser (after every merge)
 python tools/website_check.py --serve abaka_ui.py     # the same check on a local server (Streamlit 1.67)
-python -m abaka                                       # CLI version
 python -m unittest discover -s tests -p "test_*.py"   # all tests
 python -m unittest tests.test_rooms -v                # one test module
 python tools/simulate.py 200 40                       # random complete games with rule checks (2-3 min)
@@ -518,7 +517,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   - opening it again (`_room`, used by every lookup) loads it from disk;
   - at most 2,000 rooms stay in memory; beyond that the rooms seen least
     recently leave first, but never one seen in the last minute;
-  - rooms not changed for 7 days are deleted, files too: at start, when
+  - rooms not changed for 30 days are deleted (owner, PR #90), files too: at start, when
     opened, and in an hourly sweep by file time;
   - unreadable files move to `quarantine/`;
   - nothing is loaded at start;
@@ -921,7 +920,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1183,10 +1182,10 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 
     - The Python policy: keep 3.8 for the engine (today's rule), or move to
       3.10+.
-    - Whether the CLI and `main.py` stay.
+    - (Decided 2026-12-07, item 44: the CLI and `main.py` are removed.)
     - (Decided, item 37: how rejoining is protected.)
-    - The limits: rooms, creations per session, how long finished games are
-      kept.
+    - The limits: rooms, creations per session. (Decided 2026-12-07, item
+      44: an untouched game is kept 30 days.)
     - The hosting budget (Stage 3). The database is Neon (2026-11-19).
 
 12. **Cross out a claimed bonus for the other players immediately.** Done in PR #37.
@@ -1918,7 +1917,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       opens it.
     - The phone app already worked this way.
     - A game nobody plays for 7 days is still deleted: the owner can choose
-      a longer time.
+      a longer time. (The owner chose 30 days: item 44.)
 
 43. **A game moves between one device and online play.** Done in PR #89.
     > "So also players need to be able to switch from one device game to
@@ -1938,7 +1937,34 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       is shared with friends, as for a waiting room. Once taken, the seat
       belongs to that device, as any online seat.
 
-## Status (2026-12-07)
+44. **The text version removed; games kept 30 days.** Done in PR #90.
+    > "Remove the text version, also let's increase it to 30 days"
+    - The game in the terminal (`python -m abaka`, `python main.py`) is
+      gone: `abaka/cli.py`, `abaka/render.py`, `abaka/__main__.py`,
+      `main.py`, and the engine's two methods only it used. Nothing else
+      used them; the website, the app and the API are unchanged.
+    - A game nobody plays is deleted after 30 days instead of 7
+      (`rooms.ROOM_TTL_SECONDS`), so a game left half played comes back weeks
+      later. Games already saved get the 30 days too: the age is counted from
+      their last move.
+
+## Status (2026-12-07, PR #90)
+
+- **The text version removed, games kept 30 days (owner: "Remove the text
+  version, also let's increase it to 30 days", Backlog item 44):** PR #90.
+  - Removed the terminal game's four files and the engine's
+    `_category_label` and `print_scoreboard`, and the board widths in
+    `abaka/constants.py` only it used; README.md no longer offers it.
+  - `ROOM_TTL_SECONDS` is 30 days. README_MULTIPLAYER.md says so. The key's
+    strength is unchanged: 17 years of a thousand guesses a second, against
+    30 days a game is kept.
+  - Checked: a new test (`test_lifecycle.py`): a game untouched for three
+    weeks still opens, and its file stays; with 7 days it fails. Every
+    Python test on 3.13 (438; the 8 database tests skipped, no Postgres
+    running), 3.9 and 3.8; `ruff check`; 40 random games.
+  - Load-test row: no slowdown (29% CPU, 6.2 ms median poll, page run 90 ms).
+
+## Earlier status (2026-12-07, PR #89)
 
 - **A game moves between one device and online play (owner: "they played from
   one device, didn't finish and want to finish tomorrow online", Backlog item
@@ -3222,7 +3248,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** (since PR #89: 437 on Python 3.13 with a test database and Chromium, none skipped; 435 on 3.9 and on 3.8, where 22 and 85 are skipped. PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #90: 438 on Python 3.13 with a test database and Chromium, none skipped; 436 on 3.9 and on 3.8, where 22 and 85 are skipped. PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3500,14 +3526,8 @@ From the architecture review (details and file:line in
     (median 32 ms a frame, 18 ms of it drawing), while scrolling ran at 60.
     They put about 230 animated views on the screen. The emulator draws
     through the Mac, so whether a phone keeps up is for a real phone to say.
-- The text version (`python -m abaka`), found in the test round of
-  2026-11-21 and left as it is:
-  - when players tie for the top score it names only the first of them as
-    the winner;
-  - a row name it does not know is answered with the bare name
-    (`Error: 'SCHOOL 9'`).
-  Whether the text version stays is an open decision (Backlog item 11). No
-  test runs `abaka/cli.py`, `render.py` or `main.py` (2026-12-04).
+- (Removed in PR #90: the text version, with its two faults found on
+  2026-11-21. The owner chose to drop it.)
 - From the review of 2026-12-04 (Backlog item 41), left as they are (the
   Decision log says why):
   - In a game, the first Escape in the rules dialog closes the Menu behind
@@ -3528,6 +3548,21 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-07: the text version removed, games kept 30 days (Claude Code, PR #90)**
+
+- The owner decided both open questions: remove the text version, and keep
+  untouched games 30 days.
+- The text version went whole: its files, the engine's methods that printed a
+  board, and the widths only that board used. Git history keeps it. The
+  architecture review had already flagged `main.py` as a duplicate and the
+  engine's import of `render.py` as a dependency the engine should not have.
+- 30 days counts from a game's last change, as the 7 did, so games saved
+  before the change are kept longer at once; none comes back that was
+  already deleted.
+- What it costs: about four times as many saved games at a time (each a few
+  KB, in Neon and on the server's disk). Rooms in memory are unchanged: they
+  leave after 30 minutes unseen.
 
 **2026-12-07: a game moves between one device and online play (Claude Code, PR #89)**
 
