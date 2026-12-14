@@ -216,6 +216,9 @@ RU = {
         "Вы догнали в «{row}»: одна клетка до бонуса — {names}.",
     "{name} caught up in {row}: one cell to the bonus for {names}.":
         "{name} догоняет в «{row}»: одна клетка до бонуса — {names}.",
+    "One cell left in {row}. The bonus can still go to {names}; {others} can only close it by finishing the row first.":
+        "В «{row}» осталась одна клетка. Бонус ещё могут получить: {names}. Только закрыть его, "
+        "заполнив строку первыми: {others}.",
     "you": "вы",
     "✕ — the bonus is crossed out, but whoever completes the column first still closes it for the others.":
         "✕ — бонус зачёркнут, но кто первым заполнит столбец, закрывает его для остальных.",

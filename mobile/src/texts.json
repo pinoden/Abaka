@@ -124,6 +124,7 @@
   "Nobody: everyone uses their own device": "Никто: у каждого своё устройство",
   "Nothing can be scored with these dice. Reroll, or switch to **Cross out**.": "С этими кубиками ничего не записать. Перебросьте или выберите **Зачеркнуть**.",
   "On fire!": "В ударе!",
+  "One cell left in {row}. The bonus can still go to {names}; {others} can only close it by finishing the row first.": "В «{row}» осталась одна клетка. Бонус ещё могут получить: {names}. Только закрыть его, заполнив строку первыми: {others}.",
   "One reaction every two seconds, please.": "Не больше одной реакции в две секунды.",
   "Online": "Онлайн",
   "Online · {code}": "Онлайн · {code}",

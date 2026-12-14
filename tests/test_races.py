@@ -56,7 +56,7 @@ class TestColumns(unittest.TestCase):
         write(g, 0, C.SUM, 1)
         write(g, 1, C.TRIPS, 0)
         races = bonus_races(g, 0)
-        self.assertEqual(columns(races), [(0, [12, 14], [True, True]), (1, [14, 15], [True, True])])
+        self.assertEqual(columns(races), [(0, [12, 14], [True, True]), (1, [26, 29], [True, True])])
         self.assertEqual(races["heads"], ["You", "Bob"])
         self.assertEqual([c["label"] for c in races["columns"]], ["Column I", "Column II"])
         self.assertEqual(races["rows"], [])
@@ -118,7 +118,7 @@ class TestRows(unittest.TestCase):
         self.assertEqual(bonus_races(g, 0)["rows"], [])  # Bob is two cells away
         write(g, 1, C.SUM, 1)  # Bob catches up
         self.assertEqual(bonus_races(g, 0)["rows"], [{
-            "rows": ["SUM"], "seats": [0, 1], "by": 1,
+            "rows": ["SUM"], "seats": [0, 1], "open": [0, 1], "by": 1,
             "text": "Bob caught up in Sum: one cell to the bonus for you and Bob."}])
         self.assertEqual(bonus_races(g, 1)["rows"][0]["text"],
                          "You caught up in Sum: one cell to the bonus for you and Ann.")
@@ -148,12 +148,62 @@ class TestRows(unittest.TestCase):
         write(g, 1, C.SUM, 1)
         write(g, 0, C.SUM, 0)
         write(g, 0, C.SUM, 1, "X")  # Ann gave Sum's bonus up, but can now close it for Bob
-        self.assertEqual([r["rows"] for r in bonus_races(g, 1)["rows"]], [["SUM"]])
+        row = bonus_races(g, 1)["rows"][0]
+        self.assertEqual((row["rows"], row["seats"], row["open"], row["by"]), (["SUM"], [0, 1], [1], 0))
         g2 = GameEngine(["Ann", "Bob"])
         for seat in (0, 1):
             write(g2, seat, C.SUM, 0)
             write(g2, seat, C.SUM, 1, "X")  # neither can win it: nothing to warn about
         self.assertEqual(bonus_races(g2, 0)["rows"], [])
+
+    def test_caught_up_with_a_cross_is_no_fight_for_the_bonus(self):
+        """A tester, 2026-12-14: "if you are caught up in a row with crosses, that is no fight
+        for the bonus: the warning can be left out, or be another one". Whoever crossed the
+        row's bonus out cannot win it, only close it, and the words say that."""
+        g = GameEngine(["Ann", "Bob", "Cid"])
+        for seat in (1, 2):
+            write(g, seat, C.SUM, 0)
+            write(g, seat, C.SUM, 1)
+        write(g, 0, C.SUM, 0)
+        write(g, 0, C.SUM, 1, "X")
+        for viewer, text in (
+                (1, "One cell left in Sum. The bonus can still go to you and Cid; Ann can only close it "
+                    "by finishing the row first."),
+                (0, "One cell left in Sum. The bonus can still go to Bob and Cid; you can only close it "
+                    "by finishing the row first."),
+                (None, "One cell left in Sum. The bonus can still go to Bob and Cid; Ann can only close it "
+                       "by finishing the row first.")):
+            self.assertEqual(bonus_races(g, viewer)["rows"][0]["text"], text)
+        self.assertNotIn("caught up", bonus_races(g, 1)["rows"][0]["text"])
+        # The other way round: Bob comes to one cell where Ann, who crossed out, already was.
+        g = GameEngine(["Ann", "Bob"])
+        write(g, 0, C.SUM, 0)
+        write(g, 0, C.SUM, 1, "X")
+        write(g, 1, C.SUM, 0)
+        write(g, 1, C.SUM, 1)
+        row = bonus_races(g, 1)["rows"][0]
+        self.assertEqual((row["open"], row["by"]), ([1], 1))
+        self.assertEqual(row["text"], "One cell left in Sum. The bonus can still go to you; Ann can only close it "
+                                      "by finishing the row first.")
+        set_language("ru")
+        self.assertEqual(bonus_races(g, 1)["rows"][0]["text"],
+                         "В «Сумма» осталась одна клетка. Бонус ещё могут получить: вы. Только закрыть его, "
+                         "заполнив строку первыми: Ann.")
+
+    def test_column_two_counts_the_cells_before_it(self):
+        """A tester, 2026-12-14: the cells left to a column's bonus did not count the empty
+        cells of the columns before it. A row is written left to right, so they are on the way."""
+        g = GameEngine(["Ann", "Bob"])
+        for cat in C:
+            if cat is not C.ABAKA:
+                write(g, 0, cat, 0)
+        write(g, 0, C.SUM, 1)
+        write(g, 1, C.SUM, 0)
+        # Ann: Abaka's first cell, then 14 cells of column II. Bob: 14 and 15.
+        self.assertEqual(columns(bonus_races(g, 0)), [(0, [1, 14], [True, True]), (1, [15, 29], [True, True])])
+        for p in g.players:  # what is counted is what must be written: column by column
+            self.assertEqual(sum(v is None for cat in C for v in p.table[cat][:2]),
+                             bonus_races(g, 0)["columns"][1]["left"][g.players.index(p)])
 
     def test_three_players_the_viewer_first(self):
         g = GameEngine(["Ann", "Bob", "Cid"])
@@ -204,7 +254,7 @@ class TestWholeGames(unittest.TestCase):
                                                   if p.table[g.last_move[1]][:3].count(None) == 1])
                 for c in (races or {}).get("columns", []):
                     self.assertFalse(g.col_bonus_claimed[c["column"]])
-                    self.assertEqual(c["left"], [sum(p.table[cat][c["column"]] is None for cat in C)
+                    self.assertEqual(c["left"], [sum(v is None for cat in C for v in p.table[cat][:c["column"] + 1])
                                                  for p in g.players])
                     self.assertEqual(c["open"], [p.column_bonus[c["column"]] is None for p in g.players])
                 last_cell = g.players[seat].table[move.category][:3].count(None) == 1

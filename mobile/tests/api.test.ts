@@ -86,9 +86,11 @@ async function play(code: string, players: Player[], seed: number): Promise<Stat
       const written = after.game!.players[seat].rows[move.row][move.slot];
       assert.equal(written, move.value, `${move.row} holds what its preview said`);
       assert.deepEqual(after.game!.last_move, { seat, row: move.row, slot: move.slot });
-      // The bonus races count what the board shows: each seat's empty cells in column I and II.
+      // The bonus races count what the board shows: the cells each seat must still write to complete
+      // column I or II (a row is written left to right, so column II counts column I's empty cells too).
       for (const column of after.races?.columns ?? []) {
-        const empty = after.game!.players.map((p) => Object.values(p.rows).filter((cells) => cells[column.column] === null).length);
+        const empty = after.game!.players.map((p) => Object.values(p.rows)
+          .reduce((n, cells) => n + cells.slice(0, column.column + 1).filter((cell) => cell === null).length, 0));
         assert.deepEqual(column.left, empty, `${column.label}: the cells left`);
       }
       if (moves === 0) assert.ok(after.races?.columns.length, 'the first move starts the race for column I');

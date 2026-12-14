@@ -32,12 +32,14 @@ def bonus_races(engine, me: Optional[int]) -> Optional[dict]:
     or with no race on.
 
     - `columns`: column I and II while their bonus is undecided, someone can still earn it,
-      and someone has written in it. Per seat: `left`, the cells still empty in it, and
-      `open`, whether that player can still earn it (False once they crossed out a
+      and someone has written in it. Per seat: `left`, the cells to write before it is
+      complete (its own empty cells and, for column II, column I's: a row is written left to
+      right), and `open`, whether that player can still earn it (False once they crossed out a
       combination in it; completing the column first still closes it for the others).
     - `rows`: the row race the last move started, if it did (at most one): its mover (`by`)
       has just come to one cell from the row's bonus, where another player already was, and
-      one of them can still earn it. Shown until the next move (see _row_race).
+      one of them can still earn it (`open`: who can; the others crossed its bonus out and
+      can only close it, and then the words say so). Shown until the next move (see _row_race).
     - `title` and `heads` (one per seat) label the columns' table, and `note` explains a
       crossed-out bonus when one is shown.
     """
@@ -48,10 +50,13 @@ def bonus_races(engine, me: Optional[int]) -> Optional[dict]:
     for col in SHARED_COLUMNS:
         if engine.col_bonus_claimed[col]:
             continue
-        left = [sum(1 for cat in Category if p.table[cat][col] is None) for p in players]
+        own = [sum(1 for cat in Category if p.table[cat][col] is None) for p in players]
         can_earn = [p.column_bonus[col] is None for p in players]
-        if not any(can_earn) or all(n == ROWS for n in left):
+        if not any(can_earn) or all(n == ROWS for n in own):
             continue
+        # A row is written left to right, so a column is complete only after the cells before
+        # it: they are on the way to its bonus too (a tester, 2026-12-14).
+        left = [sum(1 for cat in Category for c in range(col + 1) if p.table[cat][c] is None) for p in players]
         columns.append({"column": col, "label": t("Column {n}", n=COLUMNS[col]),
                         "left": left, "open": can_earn})
 
@@ -59,13 +64,21 @@ def bonus_races(engine, me: Optional[int]) -> Optional[dict]:
     race = _row_race(engine)
     if race is not None:
         mover, seats, cat = race
+        can_earn = [i for i in seats if players[i].table[cat][3] is None]
+        closers = [i for i in seats if i not in can_earn]
         names = _names(players, seats, me)
-        if mover == me:
+        if closers:
+            # Someone in it crossed the row's bonus out (a tester, 2026-12-14: caught up "with
+            # crosses" is no fight for the bonus): they cannot win it, only close it.
+            text = t("One cell left in {row}. The bonus can still go to {names}; {others} can only close it "
+                     "by finishing the row first.", row=row_name(cat), names=_names(players, can_earn, me),
+                     others=_names(players, closers, me))
+        elif mover == me:
             text = t("You caught up in {row}: one cell to the bonus for {names}.", row=row_name(cat), names=names)
         else:
             text = t("{name} caught up in {row}: one cell to the bonus for {names}.",
                      name=players[mover].name, row=row_name(cat), names=names)
-        rows.append({"rows": [cat.name], "seats": list(seats), "by": mover, "text": text})
+        rows.append({"rows": [cat.name], "seats": list(seats), "open": can_earn, "by": mover, "text": text})
     if not columns and not rows:
         return None
     return {
