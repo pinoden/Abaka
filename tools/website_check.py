@@ -52,7 +52,8 @@ NAMES = ("Test Ann", "Test Bob")  # the players of the check's games
 WAIT_MS = 30000    # for what a page shows after a click, or after another screen's move
 START_MS = 150000  # for a page's first view (the live app may be waking up)
 COMPUTER = "Computer"  # the computer's seat in the check's game against it (English page)
-FLOWS = ("home", "one device", "online", "computer", "moving")
+CLUB = "Test club"     # the club the check makes
+FLOWS = ("home", "one device", "online", "computer", "moving", "club")
 
 
 class Problem(Exception):
@@ -322,6 +323,84 @@ def check_moving(browser, url: str, games: List[str]) -> None:
         screen.close()
 
 
+def new_tab(s: Screen, url: str) -> None:
+    """Close the tab and open `url` in a new one of the same browser: a new session, the same local storage."""
+    s.page.close()
+    s.page = s.context.new_page()
+    s.page.on("pageerror", lambda e: s.errors.append(str(e)))
+    s.page.goto(url, timeout=START_MS)
+    s.app = s._app_frame()
+
+
+def check_club(browser, url: str, games: List[str]) -> str:
+    """
+    A club and its games (a tester, 2026-12-14): the club is still on the home page in a new tab,
+    a club game left half way is on the club's page and under the club's name on the home page,
+    it can be deleted, and an online club game is joined from the club's page.
+    """
+    home = url + "?lang=en"
+    s = Screen(browser, home, PHONE, "a club and its games (phone)")
+    s.see(s.app.get_by_label("Club name"), "the Club name box", START_MS).fill(CLUB)
+    s.see(s.app.get_by_role("button", name="Create club"), 'the "Create club" button').click()
+    s.see(s.app.get_by_text("New club game"), "the club's page")
+    club = s.app.evaluate("() => new URLSearchParams(location.search).get('club')") or ""
+    if not re.fullmatch(r"[A-Z0-9]{6}", club):
+        raise Problem(f"the address does not hold the club's code ({club!r})")
+    games.append(club)
+    s.see(s.app.get_by_text("Where do you play?"), "the choice between one device and online")
+    s.see(s.app.get_by_text("There is no sign-up."), "the note on who is in a club")
+    # A club game on one device, left half way: it is on the club's page.
+    s.see(s.app.get_by_label("Player 1"), "the Player 1 box").fill(NAMES[0])
+    s.see(s.app.get_by_label("Player 2"), "the Player 2 box").fill(NAMES[1])
+    s.see(s.app.get_by_role("button", name="Start game"), 'the "Start game" button').click()
+    s.see(s.app.get_by_text("Who goes first?"), '"Who goes first?"')
+    code = s.room().split("-")[0]
+    games.append(code)
+    s.see(s.app.get_by_role("button", name="Menu"), "the Menu button").click()
+    s.see(s.app.get_by_role("button", name="Save and leave"), 'the menu\'s "Save and leave"').click()
+    s.see(s.app.get_by_text("Unfinished club games"), "the club's unfinished games, on its page")
+    s.see(s.key(f"continue-{code}"), f"game {code} on the club's page")
+    s.healthy()
+    # A new tab of the same browser: the club is still on the home page, the game under its name.
+    new_tab(s, home)
+    s.see(s.key(f"club-{club}"), "the club on the home page in a new tab", START_MS)
+    s.see(s.app.locator(".ab-games-group", has_text=f"Club: {CLUB}"), "the club's name over its saved game")
+    s.see(s.key(f"continue-{code}"), f"game {code} under \"Continue a game\"")
+    s.healthy()
+    # Deleted, after a question; and it stays deleted.
+    s.see(s.key(f"forget-{code}"), "the game's Delete button").click()
+    s.see(s.app.get_by_text("It cannot be brought back."), "the question before a game is deleted")
+    s.see(s.key("delete-yes"), "the button that deletes the game").click()
+    s.until(lambda: s.key(f"continue-{code}").count() == 0 and s.key(f"club-{club}").count() == 1,
+            "the deleted game leaving the list")
+    # The browser's own list is written a moment after the page is drawn (ui_components/device.py).
+    s.until(lambda: code not in (s.app.evaluate("() => window.localStorage.getItem('abaka_games') || ''")),
+            "the deleted game leaving the browser's list of games")
+    new_tab(s, home)
+    s.see(s.key(f"club-{club}"), "the club on the home page after the game was deleted", START_MS)
+    s.page.wait_for_timeout(1500)  # the browser's games, if it still had one, would be drawn by now
+    if s.key(f"continue-{code}").count():
+        raise Problem(f"the deleted game {code} is back under \"Continue a game\"")
+    # An online club game: another browser finds it on the club's page and joins.
+    s.key(f"club-{club}").first.click()
+    s.see(s.app.locator(".st-key-club_where").get_by_text("Online", exact=True), 'the "Online" choice').click()
+    s.see(s.app.get_by_label("Your name"), "the host's name box").fill(NAMES[0])
+    s.see(s.app.get_by_role("button", name="Create game"), 'the "Create game" button').click()
+    s.see(s.app.get_by_text("Invite a friend"), "the waiting room")
+    online = s.room().split("-")[0]
+    games.append(online)
+    guest = Screen(browser, f"{url}?club={club}&lang=en", DESKTOP, "a club and its games, a club's player (desktop)")
+    guest.see(guest.key(f"join-{online}"), "the waiting game on the club's page", START_MS).click()
+    guest.see(guest.app.get_by_label("Your name"), "the name box of the invitation").fill(NAMES[1])
+    guest.see(guest.app.get_by_role("button", name="Join game"), 'the "Join game" button').click()
+    for screen in (s, guest):
+        screen.see(screen.app.get_by_text("Who goes first?"), '"Who goes first?" in the club game')
+        screen.healthy()
+    guest.close()
+    s.close()
+    return f"club {club}"
+
+
 def check_online(browser, url: str, games: List[str]) -> None:
     """An online game: the host on a desktop, the guest on a phone."""
     host = Screen(browser, url + "?lang=en", DESKTOP, "an online game, the host (desktop)")
@@ -426,6 +505,8 @@ def run(url: str, flows=FLOWS, report=print) -> Tuple[List[str], List[str]]:
                      lambda: check_computer(browser, url, PHONE, "phone", games))
             if "moving" in flows:
                 step("a game moved online and back, phone and desktop", lambda: check_moving(browser, url, games))
+            if "club" in flows:
+                step("a club and its games, phone and desktop", lambda: check_club(browser, url, games))
         finally:
             browser.close()
     return problems, [g for g in games if g]
@@ -478,7 +559,8 @@ def check_local(script: str, flows=FLOWS, report=print) -> List[str]:
 
 
 def clean_up(codes: List[str]) -> str:
-    """Mark the check's games deleted in $ABAKA_DATABASE_URL (only games with exactly the test players)."""
+    """Mark the check's games deleted in $ABAKA_DATABASE_URL (only games with exactly the test players),
+    and its club (a 6-character code; only a club with the check's name)."""
     url = os.environ.get("ABAKA_DATABASE_URL", "").strip()
     if not url or not codes:
         return "nothing to clean up" if codes else "no games made"
@@ -486,6 +568,11 @@ def clean_up(codes: List[str]) -> str:
     deleted = []
     with psycopg.connect(url, prepare_threshold=None, application_name="abaka-website-check") as db:
         for code in codes:
+            if len(code) == 6:  # a club
+                done = db.execute("update abaka_clubs set deleted = true, data = null where code = %s "
+                                  "and not deleted and data->>'name' = %s", (code, CLUB))
+                deleted += [code] if done.rowcount else []
+                continue
             row = db.execute("select data->'names' from abaka_rooms where code = %s and not deleted",
                              (code,)).fetchone()
             if row is not None and row[0] in (list(NAMES), [NAMES[0], COMPUTER]):

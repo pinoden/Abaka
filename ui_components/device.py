@@ -13,6 +13,9 @@ The same component brings the games this browser played (Backlog item 42): their
 kept in local storage next to the secret, so "Continue a game" on the home page still lists
 them after the tab was closed. A second small component writes the list when it changes.
 On Streamlit 1.48 the list lasts the session only, as before.
+
+And the clubs this browser opened (a tester, 2026-12-14: "reloaded the page, our club is gone"):
+their codes, kept and written the same way.
 """
 
 import hashlib
@@ -24,6 +27,8 @@ from abaka.rooms import is_device, new_device
 
 STORAGE_NAME = "abaka_device"     # the name in the browser's local storage, and of the cookie on 1.48
 GAMES_NAME = "abaka_games"        # the browser's games: their full codes, newest first (Backlog item 42)
+CLUBS_NAME = "abaka_clubs"        # the clubs this browser opened: their codes, newest first
+CLUBS_KEPT = 6
 GAMES_KEPT = 10                   # at most this many come back from the browser
 COOKIE_RUNS = 3                   # 1.48: a session writes the cookie on this many of its first runs
 GIVE_UP_AFTER = 3                 # checks of a page waiting for the browser's answer (device_wait)
@@ -44,6 +49,12 @@ export default function(component) {
     const kept = JSON.parse(window.localStorage.getItem(data.games) || '[]');
     if (Array.isArray(kept)) games = kept.filter(g => typeof g === 'string' && /^[A-Z0-9-]{1,20}$/.test(g)).slice(0, 10);
   } catch (e) {}
+  let clubs = [];
+  try {
+    const kept = JSON.parse(window.localStorage.getItem(data.clubs) || '[]');
+    if (Array.isArray(kept)) clubs = kept.filter(c => typeof c === 'string' && /^[A-Z0-9]{6}$/.test(c)).slice(0, 6);
+  } catch (e) {}
+  setStateValue('clubs', clubs);
   setStateValue('games', games);  // sent with the secret, in the same run
   setStateValue('device', secret);
 }
@@ -95,17 +106,22 @@ def _ask_the_browser() -> None:
     ss = st.session_state
     with st.container(key="device-keeper"):
         result = _keeper(key="device-secret",
-                         data={"offer": ss.device_offer, "name": STORAGE_NAME, "games": GAMES_NAME},
-                         on_device_change=_nothing, on_games_change=_nothing)
+                         data={"offer": ss.device_offer, "name": STORAGE_NAME, "games": GAMES_NAME,
+                               "clubs": CLUBS_NAME},
+                         on_device_change=_nothing, on_games_change=_nothing, on_clubs_change=_nothing)
     kept = getattr(result, "device", None)
     if is_device(kept):
         games = getattr(result, "games", None)
         ss.browser_games = [g for g in games if isinstance(g, str)][:GAMES_KEPT] if isinstance(games, list) else []
+        clubs = getattr(result, "clubs", None)
+        ss.browser_clubs = [c for c in clubs if isinstance(c, str)][:CLUBS_KEPT] if isinstance(clubs, list) else []
         ss.device = kept
         if ss.pop("device_awaited", False):
             st.rerun()  # a page is waiting to know which browser this is (device_wait)
-        if ss.browser_games and ss.get("on_home"):
-            st.rerun()  # the home page drew "Continue a game" before the browser said which games it has
+        if (ss.browser_games or ss.browser_clubs) and ss.get("on_home"):
+            st.rerun()  # the home page drew its games and clubs before the browser said which it has
+        if ss.get("on_club"):
+            st.rerun()  # a club's page: the next run writes the club to the browser (abaka_ui.main)
 
 
 def _keep_in_a_cookie() -> None:
@@ -148,6 +164,22 @@ def remember_games(full_codes: List[str]) -> None:
     with st.container(key="games-keeper"):
         _games_writer(key="games-" + hashlib.sha256("|".join(full_codes).encode()).hexdigest()[:16],
                       data={"name": GAMES_NAME, "games": full_codes})
+
+
+def browser_clubs() -> Optional[List[str]]:
+    """Once per session: the club codes this browser kept (newest first), unchecked; None as browser_games."""
+    return st.session_state.pop("browser_clubs", None)
+
+
+def remember_clubs(codes: List[str]) -> None:
+    """Keep these clubs in the browser for the next visit, as remember_games keeps the games."""
+    ss = st.session_state
+    if _games_writer is None or not ss.get("device"):
+        return
+    codes = list(codes)[:CLUBS_KEPT]
+    with st.container(key="clubs-keeper"):
+        _games_writer(key="clubs-" + hashlib.sha256("|".join(codes).encode()).hexdigest()[:16],
+                      data={"name": CLUBS_NAME, "games": codes})
 
 
 def device() -> Optional[str]:

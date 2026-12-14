@@ -567,8 +567,17 @@ class TestHostileRequests(unittest.TestCase):
                 tokens[state["you"]:state["you"] + 1] = [answer["token"]]
             elif state and state["code"] == code and state["local"] and state["seated"]:
                 tokens[:] = [answer["token"]] * len(tokens)  # moved to one device: one token plays every seat
-            if outcome == "not_found" and isinstance(request, dict) and request.get("code") == code and len(games) > 3:
-                games.remove(game)  # closed by a leave: no longer there to ask about
+            if not server.store.exists(code):
+                # Closed by a leave or deleted by a discard: a new game takes its place, so the
+                # requests always have games to reach.
+                fresh, seats = online(server, 2)
+                left = [rng.randint(0, 6)]
+
+                def reached(state, left=left):
+                    left[0] -= 1
+                    return left[0] < 0
+                play(server, fresh, seats, rng, until=reached)
+                game[:] = [fresh, seats]
         # The requests got past the first checks: every kind of answer came up.
         for outcome in ("answered", "bad_request", "protocol", "refused", "not_found", "not_seated", "outdated",
                         "too_fast"):

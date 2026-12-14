@@ -37,7 +37,7 @@ from .moves import ROW_ORDER, cross_options, free_slot, is_school, most_points, 
 from .races import bonus_races
 from .standings import row_differences, score_history
 from .turns import last_throw
-from .rooms import (COMPUTER_LEVELS, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, REACTIONS,
+from .rooms import (COMPUTER_LEVELS, full_code, MAX_MESSAGE_LENGTH, MAX_NAME_LENGTH, MAX_PLAYERS, MIN_PLAYERS, REACTIONS,
                     NotFinished, NotFound, NotSeated, NotYours, OutdatedPage, RoomError, RoomStore, RoomView,
                     TooFast, TryAgain, is_device, new_device, normalize_code, split_code)
 from .rules import rules_blocks
@@ -412,16 +412,26 @@ def _leave(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     return {"left": True}
 
 
+def _discard(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
+    """Delete a game on one device for good (never an online one: it is the other players' too)."""
+    store.discard(req.code(), req.token())
+    return {"gone": True}
+
+
 def _club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
-    return {"club": _club_data(clubs, normalize_code(req.text("club")),
-                               req.number("games", CLUB_GAMES_SHOWN, low=0, high=200))}
+    code = normalize_code(req.text("club"))
+    club = _club_data(clubs, code, req.number("games", CLUB_GAMES_SHOWN, low=0, high=200))
+    # The club's online games that wait for players, to join from the club's screen.
+    club["tables"] = [{"code": full_code(table["code"], table["key"]), "names": table["names"],
+                       "capacity": table["capacity"]} for table in store.club_tables(code)]
+    return {"club": club}
 
 
 def _create_club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     if clubs is None:
         raise TryAgain("The server is busy right now. Please try again later.")
     code = clubs.create(req.text("name", ""))
-    return {"club": _club_data(clubs, code, CLUB_GAMES_SHOWN)}
+    return {"club": dict(_club_data(clubs, code, CLUB_GAMES_SHOWN), tables=[])}
 
 
 _OPS: Dict[str, Callable[[_Request, RoomStore, Optional[ClubStore]], dict]] = {
@@ -453,6 +463,7 @@ _OPS: Dict[str, Callable[[_Request, RoomStore, Optional[ClubStore]], dict]] = {
     "rematch": _after(_rematch, move=False),
     "start_now": _after(lambda req, store, code, token: store.start_now(code, token), move=False),
     "leave": _leave,
+    "discard": _discard,
     "club": _club,
     "create_club": _create_club,
 }

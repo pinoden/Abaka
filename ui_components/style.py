@@ -326,7 +326,21 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .ab-ask { color: #1F2333; line-height: 1.45; }
 .ab-ask b { display: block; margin-bottom: .2rem; }
 .st-key-device-keeper, [data-testid="stElementContainer"]:has(> .st-key-device-keeper),
-.st-key-games-keeper, [data-testid="stElementContainer"]:has(> .st-key-games-keeper) { display: none !important; }
+.st-key-games-keeper, [data-testid="stElementContainer"]:has(> .st-key-games-keeper),
+.st-key-clubs-keeper, [data-testid="stElementContainer"]:has(> .st-key-clubs-keeper) { display: none !important; }
+.ab-games-group { font-weight: 600; font-size: .9rem; margin: .5rem 0 .1rem; }
+/* A saved game and its Delete button share one line; a long list of names is cut, not wrapped. */
+[class*="st-key-my-game-"] { flex-wrap: nowrap !important; align-items: center; }
+[class*="st-key-my-game-"] [class*="st-key-continue-"] { flex: 0 1 auto; min-width: 0; }
+[class*="st-key-my-game-"] [class*="st-key-continue-"] button { max-width: 100%; }
+[class*="st-key-my-game-"] [class*="st-key-continue-"] button [data-testid="stMarkdownContainer"],
+[class*="st-key-my-game-"] [class*="st-key-continue-"] button p {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+[class*="st-key-my-game-"] [class*="st-key-forget-"] { flex: 0 0 auto; }
+@media (max-width: 640px) {
+  [class*="st-key-my-game-"] [class*="st-key-forget-"] button p { font-size: 0; }
+  [class*="st-key-my-game-"] [class*="st-key-forget-"] button { min-width: 40px; justify-content: center; }
+}
 .ab-wait { display: flex; align-items: center; gap: .6rem; justify-content: center; color: #6B7089; margin: 1rem 0 .4rem; }
 .ab-wait i { width: 10px; height: 10px; border-radius: 50%; background: #4F46E5; animation: ab-pulse 1.4s ease-in-out infinite; }
 @keyframes ab-pulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }

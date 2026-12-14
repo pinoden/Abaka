@@ -105,6 +105,7 @@ def and_join(names) -> str:
 
 # Messages from the engine and the rooms (RoomError / ValueError texts shown to players).
 _ERRORS_RU = {
+    "Only a game on one device can be deleted.": "Удалить можно только игру на одном устройстве.",
     "This game is already full.": "Эта игра уже заполнена.",
     "The server is busy right now. Please try again later.": "Сервер сейчас занят. Попробуйте позже.",
     "The app was just updated. Please try again.": "Приложение только что обновилось. Попробуйте ещё раз.",
@@ -520,6 +521,35 @@ RU = {
     "New club game": "Новая игра клуба",
     "Type the names the same way each time; capital letters do not matter.": "Пишите имена каждый раз одинаково; заглавные буквы не важны.",
     "Invite friends to the club with this link:": "Пригласите друзей в клуб по этой ссылке:",
+    "You already have a club with this name. Here it is.": "Клуб с таким названием у вас уже есть. Вот он.",
+    "Unfinished club games": "Незаконченные игры клуба",
+    "Saved after every move, in this browser.": "Сохраняются после каждого хода, в этом браузере.",
+    "You get a link to send to the other players. They can also join from this page while you wait.":
+        "Вы получите ссылку, которую нужно отправить остальным игрокам. Пока вы ждёте, они могут "
+        "присоединиться и с этой страницы.",
+    "There is no sign-up. Whoever opens this link can start and join the club's games, and everyone who "
+    "finishes one is in the table, under the name they played with.":
+        "Вступать в клуб не нужно. Каждый, кто откроет эту ссылку, может начинать игры клуба и "
+        "присоединяться к ним, а все, кто доиграл игру клуба, попадают в таблицу под именем, "
+        "с которым играли.",
+    "Where do you play?": "Где играете?",
+    "Waiting for players": "Ждут игроков",
+    "Online club games you can join now.": "Онлайн-игры клуба, к которым можно присоединиться сейчас.",
+    "Join {names} · {seated} of {capacity}": "Присоединиться: {names} · {seated} из {capacity}",
+    "These are the games played in this browser. On another device, open a game by its full code, from the "
+    "game’s menu.":
+        "Это игры, сыгранные в этом браузере. На другом устройстве откройте игру по полному коду "
+        "из её меню.",
+    "Club: {name}": "Клуб: {name}",
+    "Without a club": "Без клуба",
+    "Delete": "Удалить",
+    "Remove": "Убрать",
+    "Keep the game": "Оставить игру",
+    "Delete game {code} ({names})? It cannot be brought back.":
+        "Удалить игру {code} ({names})? Вернуть её будет нельзя.",
+    "Remove game {code} ({names}) from this list? The game stays for its players, and its link opens it again.":
+        "Убрать игру {code} ({names}) из этого списка? Сама игра останется у игроков, и её ссылка "
+        "откроет её снова.",
     "Home": "На главную",
     "Table": "Таблица",
     "No games yet. Start one, and the table fills in when it ends.": "Игр пока нет. Начните игру — таблица заполнится, когда она закончится.",
