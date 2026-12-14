@@ -812,7 +812,9 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 - The foot of the play card shows the races for the shared bonuses while the
   game is played (Backlog item 30). `abaka/races.py` works them out, and the
   API sends the same words to apps (`state.races`):
-  - a small table of the cells each player has left in column I and II, while
+  - a small table of the cells each player has left to complete column I
+    and column II (column II counts column I's empty cells too: a row is
+    written left to right; PR #91), while
     that column's bonus is undecided, someone can still earn it, and someone
     has written in it. Each player is a row (the viewer is "You", in indigo)
     and each column a column, so a name has the width of the row with any
@@ -822,7 +824,8 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   - a gold line for one move when that move caught up in a row: its player
     came to one cell from the row's bonus where another player already was,
     and one of them can still earn it ("Bob caught up in Sum: one cell to the
-    bonus for you and Bob."). It comes from `engine.last_move`, so every
+    bonus for you and Bob."). If one of them crossed the row's bonus out, the
+    line says who can still get it and who can only close it (PR #91). It comes from `engine.last_move`, so every
     screen shows it until the next move (Backlog item 32; until then every
     such row stayed listed);
   - column III is each player's own (`bonus.py`), so it is no race.
@@ -920,7 +923,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in progress: the races in PR #91. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1948,7 +1951,54 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       later. Games already saved get the 30 days too: the age is counted from
       their last move.
 
-## Status (2026-12-07, PR #90)
+45. **A tester's third round.** In progress: the races in PR #91; clubs and
+    saved games next.
+    > (a tester, through the owner) "Играл сегодня с 2 племянниками онлайн.
+    > Выявились такие косяки: 1) когда считаются оставшиеся клетки до премии по
+    > столбцу, не учитываются пустые клетки в предыдущих столбцах; 2) если тебя
+    > догоняют по строчке черками, то это не борьба за премию, можно
+    > предупреждение не выдавать ( а можно и выдавать, но другое). И какая-то
+    > беда с клубом. Попытались создать клуб "Нюкины по понедельникам", я его
+    > создавал раза 3-4. Не понимаю, кто члены клуба, кто вступил, кто нет.
+    > Создание игры уже не делится на онлайн и на одном устройстве; создали
+    > игру и вышли из неё, она, похоже, не сохранилась, в общем, там ещё конь
+    > не валялся. Как пригласить в игру члена клуба, вообще непонятно" … "И
+    > надо ещё удаление неоконченных сохранённых игр." … "И надо сортировку
+    > сохранённых игр по клубам и просто так" … "Вот опять, перегрузил
+    > страницу, наш клуб пропал. Что его опять создавать?"
+    - [x] The cells left to column II's bonus count column I's empty cells too
+      (PR #91): a row is written left to right, so they must be written first.
+      Before, a player with column I half empty and column II nearly full
+      looked one step from column II's bonus.
+    - [x] Caught up "with crosses" (PR #91): when someone one cell from a
+      row's end has crossed its bonus out, the line no longer says "caught
+      up … one cell to the bonus for you and Bob". It says who can still get
+      the bonus and who can only close it: "One cell left in Sum. The bonus
+      can still go to you; Bob can only close it by finishing the row first."
+    - [ ] Clubs: a club stays on the home page after a reload; who is in a
+      club; one device or online when starting a club game; inviting a
+      club's player into a game; a club game left half way.
+    - [ ] Deleting unfinished saved games.
+    - [ ] Saved games grouped: by club, and the rest.
+
+## Status (2026-12-14, PR #91)
+
+- **A tester's third round, the races (Backlog item 45):** PR #91.
+  - `abaka/races.py`: a column's `left` is the cells to write before the
+    column is complete (column II: column I's empty cells too). A row entry
+    has `open`, the seats that can still earn its bonus; when someone in it
+    cannot, the words name who can win it and who can only close it. The
+    website and the app draw what the server sends, so an app needs no
+    update.
+  - Checked: 2 new tests (`tests/test_races.py`), the column test and the
+    whole-games test changed to the new count; the app's client test counts
+    the same way. Every Python test on 3.13 (440; the 8 database tests
+    skipped, no Postgres running), 3.9 and 3.8 (438); `ruff check`; the
+    app's 52 tests, typecheck and ten browser flows; the website check on
+    both local servers.
+  - Load-test row: no slowdown (33% CPU, 7 ms median poll, page run 88 ms).
+
+## Earlier status (2026-12-07, PR #90)
 
 - **The text version removed, games kept 30 days (owner: "Remove the text
   version, also let's increase it to 30 days", Backlog item 44):** PR #90.
@@ -3248,7 +3298,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** (since PR #90: 438 on Python 3.13 with a test database and Chromium, none skipped; 436 on 3.9 and on 3.8, where 22 and 85 are skipped. PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #91: 440 on Python 3.13 with a test database and Chromium, none skipped; 438 on 3.9 and on 3.8, where 22 and 85 are skipped. PR #91 added 2, of the races, in `test_races.py`; PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3548,6 +3598,27 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-14: a tester's third round, the races (Claude Code, PR #91)**
+
+- The tester played online with two nephews and reported two faults in the
+  race box (Backlog item 45 has his words).
+- Column II's count. Cells in a row are written left to right, so nobody
+  completes column II before every cell of column I. The count is "cells to
+  the bonus", so it is now the empty cells of both. The API's `left` keeps
+  its name and changes what it counts: it was the wrong number for what its
+  title says, the app shows it as it comes, and no app is released. docs/API.md
+  gives the date, as it did for `rows` on 2026-11-26.
+  - Column II is still shown only once someone has written in it.
+- Caught up with crosses. The tester offered no warning, or another one. A
+  player who crossed a row's bonus out can still end the race, by finishing
+  the row first, so the others should know; but "one cell to the bonus for
+  you and Bob" was wrong for Bob. So another warning, which names who can
+  still get the bonus and who can only close it. One wording covers both
+  orders (the crosser catching up, and someone catching up with a crosser),
+  and it has no "caught up": nobody is racing the crosser for the bonus.
+  - The Russian lists names after a colon, so no name is declined.
+  - `open` is a new field of a row entry; nothing else of it changed.
 
 **2026-12-07: the text version removed, games kept 30 days (Claude Code, PR #90)**
 

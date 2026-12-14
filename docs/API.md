@@ -471,15 +471,15 @@ the board. Column III is each player's own, so it is no race.
 {"title": "Cells to the bonus",
  "heads": ["Ann", "You"],
  "columns": [{"column": 0, "label": "Column I", "left": [4, 6], "open": [true, false]}],
- "rows": [{"rows": ["SUM"], "seats": [0, 1], "by": 0,
+ "rows": [{"rows": ["SUM"], "seats": [0, 1], "open": [0, 1], "by": 0,
            "text": "Ann caught up in Sum: one cell to the bonus for you and Ann."}],
  "note": "✕ — the bonus is crossed out, but whoever completes the column first still closes it for the others."}
 ```
 
 | Field | Meaning |
 |---|---|
-| `columns` | Column I and II while their bonus is undecided, someone can still earn it, and someone has written in it. Per seat: `left`, its empty cells, and `open`, false once that player's bonus there is crossed out (they can still close it for the others by completing the column first). |
-| `rows` | The row race the last move started, if it did (at most one entry), until the next move: its mover (`by`) has just come to one cell from the row's bonus, where another player already was, and one of them can still earn it. `seats` are everyone one cell from it, `text` says it. Since 2026-11-26 a race is told only on the move that starts it (before, every such row stayed listed); a client shows `text` as it comes. |
+| `columns` | Column I and II while their bonus is undecided, someone can still earn it, and someone has written in it. Per seat: `left`, the cells to write before the column is complete (its own empty cells and, for column II, column I's too: a row is written left to right; until 2026-12-14 only the column's own were counted), and `open`, false once that player's bonus there is crossed out (they can still close it for the others by completing the column first). |
+| `rows` | The row race the last move started, if it did (at most one entry), until the next move: its mover (`by`) has just come to one cell from the row's bonus, where another player already was, and one of them can still earn it. `seats` are everyone one cell from it, `open` those of them who can still earn it (the others crossed its bonus out and can only close it; `text` then says that instead of "caught up"), `text` says it. Since 2026-11-26 a race is told only on the move that starts it (before, every such row stayed listed); a client shows `text` as it comes. |
 | `title`, `heads`, `label` | Words for a small table of `columns`: its corner, one heading per seat ("You" for this player), each column's name. |
 | `note` | What a crossed-out column means, when `columns` shows one; otherwise null. |
 

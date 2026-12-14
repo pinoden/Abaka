@@ -195,7 +195,7 @@ export type Races = {
   title: string;
   heads: string[];
   columns: { column: number; label: string; left: number[]; open: boolean[] }[];
-  rows: { rows: string[]; seats: number[]; by?: number; text: string }[];
+  rows: { rows: string[]; seats: number[]; open?: number[]; by?: number; text: string }[];
   note: string | null;
 };
 
