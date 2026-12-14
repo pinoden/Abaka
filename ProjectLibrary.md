@@ -629,6 +629,17 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
   (`create_local(names, club=)`, `create(name, players, club=)`), and its
   link. The home page has a Clubs card (create, open by code, clubs this
   browser opened: `ss.my_clubs`).
+  - The browser keeps its clubs' codes in local storage (`abaka_clubs`,
+    PR #92), as it keeps its games, so the card still lists them after a
+    reload. Creating a club under a name this browser already has opens that
+    club.
+  - A club has no sign-up: whoever has its code starts and joins its games,
+    and everyone who finishes one is in its table. The page says so.
+  - The page lists the club's online games that wait for players
+    (`store.club_tables`, looked for every 5 s, `POLL_CLUB`; the API's
+    `tables`), to join from there, and this browser's unfinished games of
+    the club. One device or online is a choice of two buttons
+    (`_where_to_play`).
   - The `?club=` parameter stays in the URL during a game started from the
     club page, so leaving the game returns to the club. The results screen
     of a club game shows how the ratings moved and a "Club table" button.
@@ -773,7 +784,10 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
     their labels are translated.
 - Home: "Continue a game" lists the unfinished games this browser played
   (`ss.my_games`): it remembers the newest 10 (`MY_GAMES_KEPT`) and shows up
-  to 4 (`MY_GAMES_SHOWN`). It opens no game beyond the 4 it shows, since each
+  to 6 (`MY_GAMES_SHOWN`), the games without a club first, then each club's
+  under its name. Each has a Delete button that asks first (PR #92):
+  `store.discard` deletes a same-device game for good; an online game only
+  leaves the list. It opens no game beyond the 6 it shows, since each
   can be a read from disk, and it forgets games that no longer exist. "Open game" takes a code for both joining and continuing.
   Leaving a same-device game shows "Game CODE is saved..." (`ss.lobby_info`).
   - The list outlives the session (Backlog item 42, PR #88). The browser keeps
@@ -923,7 +937,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in progress: the races in PR #91. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -1951,8 +1965,8 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       later. Games already saved get the 30 days too: the age is counted from
       their last move.
 
-45. **A tester's third round.** In progress: the races in PR #91; clubs and
-    saved games next.
+45. **A tester's third round.** Done: the races in PR #91; clubs and saved
+    games in PR #92.
     > (a tester, through the owner) "Играл сегодня с 2 племянниками онлайн.
     > Выявились такие косяки: 1) когда считаются оставшиеся клетки до премии по
     > столбцу, не учитываются пустые клетки в предыдущих столбцах; 2) если тебя
@@ -1975,13 +1989,76 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       up … one cell to the bonus for you and Bob". It says who can still get
       the bonus and who can only close it: "One cell left in Sum. The bonus
       can still go to you; Bob can only close it by finishing the row first."
-    - [ ] Clubs: a club stays on the home page after a reload; who is in a
-      club; one device or online when starting a club game; inviting a
-      club's player into a game; a club game left half way.
-    - [ ] Deleting unfinished saved games.
-    - [ ] Saved games grouped: by club, and the rest.
+    - [x] Clubs (PR #92):
+      - The browser remembers its clubs, so they are on the home page after a
+        reload or days later. Before, they lasted until the tab was closed,
+        which is why the tester made his club three or four times.
+      - Creating a club under a name this browser already has opens that
+        club instead of making another.
+      - The club's page says there is no sign-up: whoever has the link can
+        start and join the club's games, and everyone who finishes one is in
+        the table.
+      - "Where do you play?" with "Same device" and "Online" as two buttons
+        in plain sight. They were two tabs, and "Online" was missed.
+      - Inviting a club's player: an online club game that waits for players
+        is listed on the club's page ("Waiting for players", with Join), so a
+        player opens the club and joins. The game's own link still works.
+      - A club game left half way is listed on the club's page ("Unfinished
+        club games"). It was saved before too, but only the home page showed
+        it.
+    - [x] Deleting unfinished saved games (PR #92): each game under "Continue
+      a game" has a Delete button, which asks first. A game on one device is
+      deleted for good. An online game is only taken off this browser's list:
+      it is the other players' too, and its link opens it again.
+    - [x] Saved games grouped (PR #92): the games without a club first, then
+      each club's games under the club's name. Up to 6 are shown (were 4).
+    - Not in the phone app yet: the app has no Delete button and no list of
+      waiting club games. The server offers both (`discard`, the club's
+      `tables`).
 
-## Status (2026-12-14, PR #91)
+## Status (2026-12-14, PR #92)
+
+- **A tester's third round, clubs and saved games (Backlog item 45):** PR #92.
+  - The browser keeps its clubs (`abaka_clubs` in local storage, next to its
+    games); the club's page has the choice of one device or online, the
+    club's waiting online games, this browser's unfinished club games and a
+    note on who is in a club; "Continue a game" is grouped by club and each
+    game can be deleted.
+  - The store: `discard(code, token)` deletes a same-device game for good
+    (storage called with the lock released), `club_tables(club)` lists a
+    club's waiting online games. The API: `discard`, and `tables` in a club.
+  - Checked:
+    - 15 new tests (`tests/test_tester_third_round.py`): a game deleted with
+      its file and not back after a restart, never without its token and
+      never an online one; a club's waiting games and no others, only while
+      the waiting room is open; the API; the pages (a club back from the
+      browser, written in the run that opens it, the same name again, the
+      choice in plain sight, joining from the club's page, a club game left
+      half way, the groups, the question before deleting, an online game
+      only off the list). The lock test deletes a game too.
+    - The website check has a seventh flow, "a club and its games": a club
+      made on a phone, a club game left half way, a new tab (the club and the
+      game under its name), the game deleted and still gone after another new
+      tab, an online club game joined by a second browser from the club's
+      page. With the clubs not written to the browser it failed; with the
+      waiting games not listed it failed.
+    - In Chromium at 390px in Russian and 1300px in English: the club's
+      page, the list and the question. A game and its Delete button share a
+      line on a phone (the button is an icon there, 40px), no sideways
+      scrolling.
+    - Every Python test on 3.13 (455; the 8 database tests skipped, no
+      Postgres running), 3.9 and 3.8 (453); `ruff check`; the app's 52
+      tests, typecheck and ten browser flows; the website check on both
+      local servers.
+  - Found on the way:
+    - The test of hostile requests lost its games to the new `discard`
+      (they were deleted, and later requests reached nothing). It now puts a
+      new game in a deleted one's place. Nothing in it was loosened.
+    - A tooltip on the saved games' buttons hid them from the website check
+      on a phone (Streamlit wraps such a button). The tooltips were dropped.
+  - Load-test row: no slowdown (33% CPU, 7.1 ms median poll, page run 88 ms).
+
+## Earlier status (2026-12-14, PR #91)
 
 - **A tester's third round, the races (Backlog item 45):** PR #91.
   - `abaka/races.py`: a column's `left` is the cells to write before the
@@ -3298,7 +3375,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** (since PR #91: 440 on Python 3.13 with a test database and Chromium, none skipped; 438 on 3.9 and on 3.8, where 22 and 85 are skipped. PR #91 added 2, of the races, in `test_races.py`; PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #92: 455 on Python 3.13 with a test database and Chromium, none skipped; 453 on 3.9 and on 3.8, where 22 and 94 are skipped. PR #92 added 15, of clubs and saved games, in `test_tester_third_round.py`; PR #91 added 2, of the races, in `test_races.py`; PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3598,6 +3675,56 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-14: a tester's third round, clubs and saved games (Claude Code, PR #92)**
+
+- The tester's trouble with clubs had one root: a club was remembered only
+  until the tab was closed (`ss.my_clubs`), so after a reload it was gone
+  from the home page and he made it again, three or four times. The browser
+  now keeps its clubs as it keeps its games (PR #88): codes in local storage,
+  sent by the same component, written by a second one.
+  - The run that opens a club writes it. A club's page may never run again
+    (nothing on it needs a click), so `main()` adds the club before the list
+    is written, and the browser's first answer redraws a club's page once.
+  - A club's code from the browser is only a reminder: a club that no longer
+    exists is dropped.
+- No membership was added. "Who are the members, who joined, who did not":
+  a club has no sign-up, and a sign-up would be a step before a game between
+  friends. The page now says so, where the link to share is. The table is
+  the list of members: whoever finished a club game.
+- The same name again opens the club this browser has, instead of a second
+  one. Only this browser's clubs are compared: two groups of friends may both
+  have a "Friday dice".
+- One device or online is a segmented control with a label, as the number of
+  players is. Tabs looked like a heading, and the second one was missed.
+- Inviting a club's player. The club's page lists the club's online games
+  that wait for players, so "open the club and join" is the invitation.
+  - This shows those games' full codes to anyone with the club's code. A
+    club's code is for the club's friends, and a waiting club game is for
+    them too; the seats of a started game stay protected by their devices
+    (item 37). Games outside clubs are unchanged.
+  - Only games in memory whose waiting room someone had open in the last
+    minute: a waiting room left behind is not offered. Nothing is read from
+    storage, and looking for tables is not a look at the game.
+  - The page looks every 5 s (a fragment), so a player who has the club open
+    sees a new game without reloading.
+- Deleting. A game on one device belongs to whoever has its link, so that
+  browser may delete it for good, after a question. An online game is the
+  other players' too: "delete" there only takes it off this browser's list,
+  and the question says so. Giving the seat up was not chosen: the others
+  would wait for a player who cannot come back.
+  - `discard` takes the game's token, like every other change. The page gets
+    it with the game's key (`resume_local`).
+  - Not added to a state's `can`: an app from before this change treats `can`
+    as what to offer now (a test of the computer's turn expects it empty).
+    docs/API.md says any `local` game can be discarded.
+- Groups. Games without a club first, then each club's under its name; the
+  headings appear only when there is a club game. The kind of game is the
+  home page's own icon (👥, 🌐) instead of the words, as in the app: on a
+  phone the words left no room for the names.
+- The website check cleans its club up too (`--cleanup` marks a club named
+  "Test club" deleted, by its code), or every merge would leave one for a
+  year.
 
 **2026-12-14: a tester's third round, the races (Claude Code, PR #91)**
 

@@ -94,6 +94,7 @@ COMPUTER_LEVELS = bot.LEVELS
 COMPUTER_LEVEL = bot.DEFAULT_LEVEL
 # A seat belongs to the device that took it (owner, Backlog item 37). Another device gets it only
 # when it is let in: by the seat's own device while that is here, by another player once it is not.
+CLUB_TABLE_SECONDS = 60.0             # a club's page lists a waiting game this long after its waiting room was last open
 SEAT_HERE_SECONDS = 20.0              # a seat's device is "here" this long after its page last checked the game
 ASK_KEPT_SECONDS = 30.0               # a request to be let in lives this long after its device last asked about it
 ASK_AGAIN_SECONDS = 60.0              # after a refusal, that seat takes no new request this long
@@ -598,6 +599,39 @@ class RoomStore:
             room.touch()
             pending = self._snapshot(room)
         self._write(pending)
+
+    def discard(self, code: str, token: str) -> None:
+        """
+        Delete a same-device game for good, whatever its state (a tester, 2026-12-14: unfinished
+        saved games pile up). Its one token proves the game is the caller's to delete. An online
+        game is never deleted this way: it is the other players' too.
+        """
+        with self._lock:
+            room = self._get(code)
+            if not token or token not in room.tokens:
+                raise NotSeated()
+            if not room.local:
+                raise RoomError("Only a game on one device can be deleted.")
+            del self._rooms[room.code]
+            self._unsave(room.code)
+
+    def club_tables(self, club: Optional[str], limit: int = 5) -> List[dict]:
+        """
+        A club's online games that wait for players, the newest first: their full code, who is
+        there and for how many the game is. For the club's page, so a club's player joins from
+        there. Only games whose waiting room someone has open (seen in the last
+        CLUB_TABLE_SECONDS), and only those in memory: nothing is read from storage.
+        """
+        if not club:
+            return []
+        now = time.time()
+        with self._lock:
+            waiting = [room for room in self._rooms.values()
+                       if room.club == club and not room.local and room.engine is None and room.names
+                       and len(room.names) < room.capacity and now - room.last_seen <= CLUB_TABLE_SECONDS]
+            waiting.sort(key=lambda room: -room.updated_at)
+            return [{"code": room.code, "key": room.key, "names": list(room.names), "capacity": room.capacity}
+                    for room in waiting[:limit]]
 
     def reclaim(self, code: str, seat: int, key: Optional[str], device: Optional[str] = None) -> str:
         """

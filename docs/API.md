@@ -268,7 +268,17 @@ The creator starts the game with the players who have joined (at least two).
 Give up a seat in the waiting room: later players move up a seat, and an empty
 game is closed. Once the game has started, seats are kept. Answer: `{"left": true}`.
 
+#### `discard`
+`code`, `token`: delete a game on one device for good, in any phase (any game
+whose state says `local`; `can` does not list it). An online game is refused (`refused`): it belongs to its
+other players too, and a client only drops it from its own list. Answer:
+`{"gone": true}`. Afterwards the game's code is `not_found`.
+
 ### Clubs
+
+A club has no sign-up: whoever has its code can open it and start or join
+its games, and everyone who finishes a club game is in its table, under the
+name they played with.
 
 #### `club`
 `club` (the club's 6-character code), `games` (how many recent games to list,
@@ -277,7 +287,11 @@ default 10, at most 200). Answer `{"club": ...}`:
 - `members`, best first: `name`, `rating`, `change` (in their latest game),
   `games`, `wins`, `points`, `best`, `last_played`;
 - `games`, newest first: `id`, `at`, `players` (`name`, `score`, `change`);
-- `names`: the members' names, the most recently played first, for name pickers.
+- `names`: the members' names, the most recently played first, for name pickers;
+- `tables`: the club's online games that wait for players, the newest first
+  (at most 5): `code` (the full code, for `join`), `names` (who is there) and
+  `capacity`. Only games whose waiting room someone had open in the last
+  minute. Older servers leave it out.
 
 #### `create_club`
 `name` → `{"club": ...}`, the new club, as `club` gives it.

@@ -42,8 +42,8 @@ from abaka.bot import SUGGESTED_LEVEL, computer_names, level_name  # noqa: E402
 from abaka.clubs import MAX_CLUB_NAME_LENGTH, ClubError, ClubStore, is_club_code, member_key  # noqa: E402
 from ui_components.actions import forget_action_error  # noqa: E402
 from ui_components.chat import render_chat  # noqa: E402
-from ui_components.device import (browser_games, device_to_keep, device_wait, keep_device,  # noqa: E402
-                                  remember_games, device as _device)
+from ui_components.device import (browser_clubs, browser_games, device_to_keep, device_wait, keep_device,  # noqa: E402
+                                  remember_clubs, remember_games, device as _device)
 from ui_components.effects import render_events, render_reaction_bar  # noqa: E402
 from abaka.i18n import LANGUAGES, error, md, players_count, set_language, t  # noqa: E402
 from ui_components.main_ui import (  # noqa: E402
@@ -60,7 +60,8 @@ POLL_COMPUTER = 0.5  # the computer's turn: each check may make its next step (r
 GAMES_PER_SESSION = 10              # a browser may start this many games...
 GAMES_PER_SESSION_WINDOW = 10 * 60  # ...in this many seconds (a guard against scripts)
 MY_GAMES_KEPT = 10   # games a browser remembers for "Continue a game"...
-MY_GAMES_SHOWN = 4   # ...and how many unfinished ones it shows
+MY_GAMES_SHOWN = 6   # ...and how many unfinished ones it shows
+POLL_CLUB = 5.0      # a club's page looks for the club's games that wait for players this often
 MY_CLUBS_KEPT = 6    # clubs a browser remembers for the home page
 CLUB_GAMES_SHOWN = 10  # recent games on a club's page
 POLL_ASK = 2.0       # a device waiting to be let in to a seat asks about the answer this often
@@ -137,13 +138,18 @@ def main():
     ss.setdefault("game_keys", {})     # code -> key of each game in my_games, to keep them in the browser
     keep_device()  # which browser this is: it holds its seats (Backlog item 37, ui_components/device.py)
     _bring_back_my_games()
-    remember_games([full_code(c, ss.game_keys[c]) for c in ss.my_games if c in ss.game_keys])
-    ss.on_home = False
+    _bring_back_my_clubs()
+    ss.on_home = ss.on_club = False
 
     store = get_store()
     # ?room= holds a game's full code (code and key): its code alone opens nothing (Backlog item 31).
     invited_code, invited_key = split_code(st.query_params.get("room", ""))
     club_code = normalize_code(st.query_params.get("club", ""))
+    if is_club_code(club_code) and get_clubs().exists(club_code):
+        # Before the list is written to the browser: a club's page may never run again (no click).
+        ss.my_clubs = ([club_code] + [c for c in ss.my_clubs if c != club_code])[:MY_CLUBS_KEPT]
+    remember_games([full_code(c, ss.game_keys[c]) for c in ss.my_games if c in ss.game_keys])
+    remember_clubs(ss.my_clubs)
 
     if ss.room_code:
         try:
@@ -157,6 +163,7 @@ def main():
         if invited_code:
             _render_invite(store, invited_code, invited_key)
         elif club_code:
+            ss.on_club = True  # the browser's answer redraws it, so the club is written to the browser
             _render_club(store, get_clubs(), club_code)
         else:
             ss.on_home = True  # the browser's games, when they come, redraw it (ui_components/device.py)
@@ -297,6 +304,10 @@ def _render_clubs_card(clubs: ClubStore) -> None:
                             st.error(error("Give the club a name."))
                         elif not _may_start_a_game():
                             st.error(t("You started a lot of games just now. Please wait a few minutes."))
+                        elif _my_club_named(clubs, name):
+                            # A tester made one club three or four times over (2026-12-14).
+                            ss.lobby_info = t("You already have a club with this name. Here it is.")
+                            _open_club(_my_club_named(clubs, name))
                         else:
                             try:
                                 _open_club(clubs.create(name))
@@ -312,6 +323,25 @@ def _render_clubs_card(clubs: ClubStore) -> None:
                             _open_club(code)
                         else:
                             st.error(t("No club with that code. Check it and try again."))
+
+
+def _my_club_named(clubs: ClubStore, name: str) -> Optional[str]:
+    """The club this browser already has under this name (capitals and spaces aside), if any."""
+    wanted = member_key(clean_name(name, "", MAX_CLUB_NAME_LENGTH))
+    return next((code for code in st.session_state.get("my_clubs", [])
+                 if member_key(clubs.name(code) or "") == wanted), None)
+
+
+def _bring_back_my_clubs() -> None:
+    """The clubs this browser kept from earlier visits, after this session's own (ui_components/device.py)."""
+    ss = st.session_state
+    kept = browser_clubs()
+    if not kept:
+        return
+    for code in kept:
+        if isinstance(code, str) and is_club_code(code) and code not in ss.my_clubs:
+            ss.my_clubs.append(code)
+    ss.my_clubs = ss.my_clubs[:MY_CLUBS_KEPT]
 
 
 def _open_club(code: str) -> None:
@@ -331,6 +361,7 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
             _club_home_button()
         return
     ss.my_clubs = ([code] + [c for c in ss.get("my_clubs", []) if c != code])[:MY_CLUBS_KEPT]
+    mine = [view for view in _my_unfinished(store) if view.club == code]
 
     _, mid, _ = st.columns([0.4, 10, 0.4])
     with mid:
@@ -347,13 +378,23 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
                 with st.container(border=True, key="card-club-games"):
                     st.html(_club_games_html(club))
         with play:
+            if mine:
+                # A club game left half way: it is saved, and this is where its players look for it
+                # (a tester, 2026-12-14: "created a game and left it, it seems it was not saved").
+                with st.container(border=True, key="card-club-continue"):
+                    st.html(f'<div class="ab-card-title">{t("Unfinished club games")}</div>'
+                            f'<div class="ab-card-sub">{t("Saved after every move, in this browser.")}</div>')
+                    if not _confirm_delete(store, mine):
+                        _game_buttons(mine)
+            _club_tables(store, code)
             with st.container(border=True, key="card-club-play"):
                 known = clubs.member_names(code)
                 _card_header("\U0001F3B2", t("New club game"),
                              t("Pick the club's players, or type a new name.") if known else
                              t("Type the names the same way each time; capital letters do not matter."))
-                local_tab, online_tab = st.tabs([t("Same device"), t("Online")])
-                with local_tab:
+                # A visible choice: as tabs, "Online" was missed (a tester, 2026-12-14).
+                where = _where_to_play()
+                if where == "local":
                     count = _player_count("club_local_count")
                     with st.form("club_local_game", border=False):
                         typed = [_name_field(t("Player {i}", i=i), f"club_p{i}", known)
@@ -365,10 +406,12 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
                                 st.error(t("Each player needs a different name."))
                             else:
                                 _start_game(lambda: store.create_local(names, club=code))
-                with online_tab:
+                else:
                     players = _player_count("club_online_count")
                     with st.form("club_online_game", border=False):
                         name = _name_field(t("Your name"), "club_host", known)
+                        st.caption(t("You get a link to send to the other players. They can also join from "
+                                     "this page while you wait."))
                         if st.form_submit_button(t("Create game"), type="primary", icon=":material/add_link:",
                                                  use_container_width=True):
                             _start_game(lambda: store.create(name.strip() or t("Player {i}", i=1), players,
@@ -378,6 +421,45 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
                 link, _ = _invite_link(code, "club")
                 if link:
                     st.code(link, language=None, wrap_lines=True)
+                st.caption(t("There is no sign-up. Whoever opens this link can start and join the club's games, "
+                             "and everyone who finishes one is in the table, under the name they played with."))
+
+
+def _where_to_play() -> str:
+    """A club game on this device ("local") or online. Clicking the chosen option again keeps it."""
+    ss = st.session_state
+    key, last_key = "club_where", "club_where_last"
+
+    def keep() -> None:
+        if ss.get(key) is None:
+            ss[key] = ss.get(last_key, "local")
+        ss[last_key] = ss[key]
+
+    names = {"local": t("Same device"), "online": t("Online")}
+    value = st.segmented_control(t("Where do you play?"), list(names), default="local", key=key,
+                                 format_func=names.get, on_change=keep)
+    return value or ss.get(last_key, "local")
+
+
+def _club_tables(store: RoomStore, club: str) -> None:
+    """The club's online games that wait for players, looked for every few seconds (one fragment per page)."""
+    _watch_club_tables(club)
+
+
+@st.fragment(run_every=POLL_CLUB)
+def _watch_club_tables(club: str) -> None:
+    tables = get_store().club_tables(club)
+    if not tables:
+        return
+    with st.container(border=True, key="card-club-tables"):
+        st.html(f'<div class="ab-card-title">{t("Waiting for players")}</div>'
+                f'<div class="ab-card-sub">{t("Online club games you can join now.")}</div>')
+        for table in tables:
+            label = t("Join {names} · {seated} of {capacity}", names=", ".join(md(n) for n in table["names"]),
+                      seated=len(table["names"]), capacity=table["capacity"])
+            if st.button(label, key=f"join-{table['code']}", icon=":material/login:"):
+                st.query_params["room"] = full_code(table["code"], table["key"])
+                st.rerun()
 
 
 def _name_field(label: str, key: str, known: List[str]) -> str:
@@ -516,8 +598,11 @@ def _bring_back_my_games() -> None:
     ss.my_games = ss.my_games[:MY_GAMES_KEPT]
 
 
-def _render_my_games(store: RoomStore) -> None:
-    """Unfinished games this browser played: one tap to continue (they are saved after every move)."""
+def _my_unfinished(store: RoomStore) -> list:
+    """
+    The unfinished games this browser played, newest first (at most MY_GAMES_SHOWN: each look can
+    load a game from disk). Forgets games that are gone, or whose key is not the browser's.
+    """
     ss = st.session_state
     games, kept = [], []
     for code in ss.my_games:
@@ -536,24 +621,91 @@ def _render_my_games(store: RoomStore) -> None:
         if not (view.started and view.engine.is_game_over()):
             games.append(view)
     ss.my_games = kept
+    return games
+
+
+def _render_my_games(store: RoomStore) -> None:
+    """
+    Unfinished games this browser played: one tap to continue (they are saved after every move),
+    and a way to delete one. The games of a club are listed under the club's name, the others
+    first (a tester, 2026-12-14: "sorting of the saved games, by club and plain").
+    """
+    games = _my_unfinished(store)
     if not games:
         return
+    clubs = get_clubs()
+    groups = {}  # a club's name (None: no club) -> its games; the games without a club first
+    for view in sorted(games, key=lambda v: bool(v.club)):
+        groups.setdefault(clubs.name(view.club) if view.club else None, []).append(view)
     _, mid, _ = st.columns([0.4, 10, 0.4])
     with mid:
         with st.container(border=True, key="card-my-games"):
             st.html(f'<div class="ab-card-title">{t("Continue a game")}</div>'
-                    f'<div class="ab-card-sub">{t("Your games are saved after every move.")}</div>')
-            with st.container(horizontal=True, key="my-games-row"):
-                for view in games:
-                    kind = t("Same device") if view.local else t("Online")
-                    label = t("{code} · {kind} · {names}", code=view.code, kind=kind,
-                              names=", ".join(md(n) for n in view.names))
-                    if st.button(label, key=f"continue-{view.code}", icon=":material/play_arrow:"):
-                        # Asked for by name: straight back to this browser's seat, also in a
-                        # session that left the game (_invite_to_the_table).
-                        ss.left_rooms = [c for c in ss.get("left_rooms", []) if c != view.code]
-                        st.query_params["room"] = full_code(view.code, view.key)
-                        st.rerun()
+                    f'<div class="ab-card-sub">{t("Your games are saved after every move.")} '
+                    f'{t("These are the games played in this browser. On another device, open a game by its full code, from the game’s menu.")}</div>')
+            if _confirm_delete(store, games):
+                return
+            for name, views in groups.items():
+                if len(groups) > 1 or name is not None:
+                    title = t("Club: {name}", name=name) if name is not None else t("Without a club")
+                    st.html(f'<div class="ab-games-group">{escape(title)}</div>')
+                _game_buttons(views)
+
+
+def _game_buttons(views: list) -> None:
+    """For each game, a button that continues it and a small one that deletes it."""
+    ss = st.session_state
+    for view in views:
+        with st.container(horizontal=True, key=f"my-game-{view.code}"):
+            # The kind as the home page's own icons (one device, online): on a phone the words
+            # left no room for the names.
+            kind = "\U0001F465" if view.local else "\U0001F310"
+            label = t("{code} · {kind} · {names}", code=view.code, kind=kind,
+                      names=", ".join(md(n) for n in view.names))
+            if st.button(label, key=f"continue-{view.code}", icon=":material/play_arrow:"):
+                # Asked for by name: straight back to this browser's seat, also in a
+                # session that left the game (_invite_to_the_table).
+                ss.left_rooms = [c for c in ss.get("left_rooms", []) if c != view.code]
+                st.query_params["room"] = full_code(view.code, view.key)
+                st.rerun()
+            if st.button(t("Delete"), key=f"forget-{view.code}", type="tertiary", icon=":material/delete:"):
+                ss.deleting = view.code
+                st.rerun()
+
+
+def _confirm_delete(store: RoomStore, views: list) -> bool:
+    """
+    The question before a game is deleted, in place of the list (True while it is asked). A game
+    on one device is deleted for good. An online game is the other players' too: it only leaves
+    this browser's list, and its link still opens it.
+    """
+    ss = st.session_state
+    view = next((v for v in views if v.code == ss.get("deleting")), None)
+    if view is None:
+        return False
+    names = ", ".join(md(n) for n in view.names)
+    with st.container(key="delete-game"):
+        if view.local:
+            st.warning(t("Delete game {code} ({names})? It cannot be brought back.", code=view.code, names=names))
+        else:
+            st.warning(t("Remove game {code} ({names}) from this list? The game stays for its players, and its "
+                         "link opens it again.", code=view.code, names=names))
+        with st.container(horizontal=True, key="delete-game-buttons"):
+            yes = st.button(t("Delete") if view.local else t("Remove"), key="delete-yes", type="primary",
+                            icon=":material/delete:")
+            no = st.button(t("Keep the game"), key="delete-no")
+    if yes:
+        if view.local:
+            try:
+                store.discard(view.code, store.resume_local(view.code, view.key))
+            except RoomError:
+                pass  # gone already
+        ss.my_games = [c for c in ss.my_games if c != view.code]
+        ss.game_keys.pop(view.code, None)
+    if yes or no:
+        ss.deleting = None
+        st.rerun()
+    return True
 
 
 def _card_header(icon: str, title: str, subtitle: str) -> None:

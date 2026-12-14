@@ -354,6 +354,9 @@ class TestSlowStorage(unittest.TestCase):
         store.join(online, "Dee", store.view(online).key)
         closed, only = store.create("Eve")
         store.leave(closed, only)
+        deleted, one = store.create_local(["Flo", "Gus"])   # a game on one device, deleted by its player
+        store.discard(deleted, one)
+        self.assertNotIn(deleted, repo.rooms)
         # Games saved by something else: one the store cannot use, one that expired, and one
         # from before games had keys (it is saved again with its new key).
         repo.put("AB2CD", {"code": "AB2CD"})
