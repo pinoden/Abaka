@@ -29,7 +29,7 @@ from contextlib import contextmanager
 from typing import Any, Callable, Dict, List, Optional
 
 from .bot import SUGGESTED_LEVEL, computer_names, level_name
-from .clubs import MAX_CLUB_NAME_LENGTH, ClubStore, is_club_code, member_key
+from .clubs import MAX_CLUB_NAME_LENGTH, ClubStore, PinTries, is_club_code, member_key
 from .effects import REACTION_LOOKS, effect_words, reaction_words
 from .i18n import LANGUAGES, error, get_language, set_language, t
 from .models import Category
@@ -112,6 +112,8 @@ def handle(request: Any, store: RoomStore, clubs: Optional[ClubStore] = None,
         except RoomError as e:
             code = next((code for kind, code in _ROOM_ERRORS if isinstance(e, kind)), "refused")
             raise ApiError(code, error(str(e))) from None
+        except PinTries as e:
+            raise ApiError("too_fast", error(str(e))) from None
         except (ValueError, RuntimeError, IndexError) as e:  # the engine's rules, and ClubError
             raise ApiError("refused", error(str(e))) from None
 
@@ -420,11 +422,21 @@ def _discard(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dic
 
 def _club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     code = normalize_code(req.text("club"))
-    club = _club_data(clubs, code, req.number("games", CLUB_GAMES_SHOWN, low=0, high=200))
+    club = _club_data(clubs, code, req.number("games", CLUB_GAMES_SHOWN, low=0, high=200), req.device())
     # The club's online games that wait for players, to join from the club's screen.
     club["tables"] = [{"code": full_code(table["code"], table["key"]), "names": table["names"],
                        "capacity": table["capacity"]} for table in store.club_tables(code)]
     return {"club": club}
+
+
+def _members(change: Callable[[_Request, ClubStore, str], None]):
+    """A change to a club's members (Backlog item 46), answered with the club as `club` answers."""
+    def run(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
+        code = normalize_code(req.text("club"))
+        _club_data(clubs, code, 0)  # not_found for a club that does not exist
+        change(req, clubs, code)
+        return _club(req, store, clubs)
+    return run
 
 
 def _create_club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
@@ -466,6 +478,14 @@ _OPS: Dict[str, Callable[[_Request, RoomStore, Optional[ClubStore]], dict]] = {
     "discard": _discard,
     "club": _club,
     "create_club": _create_club,
+    "club_add_member": _members(lambda req, clubs, code: clubs.add_member(code, req.text("name"))),
+    "club_sign_in": _members(lambda req, clubs, code: clubs.sign_in(
+        code, req.text("name"), req.text("pin"), req.device(needed=True))),
+    "club_sign_out": _members(lambda req, clubs, code: clubs.sign_out(code, req.device(needed=True))),
+    "club_reset_pin": _members(lambda req, clubs, code: clubs.reset_pin(
+        code, req.text("name"), req.device(needed=True))),
+    "club_remove_member": _members(lambda req, clubs, code: clubs.remove_member(
+        code, req.text("name"), req.device(needed=True))),
 }
 OPERATIONS = tuple(_OPS)
 CREATING = ("create", "create_local", "create_club")  # what may_create limits
@@ -666,11 +686,13 @@ def _club_code(req: _Request, clubs: Optional[ClubStore]) -> Optional[str]:
     return code
 
 
-def _club_data(clubs: Optional[ClubStore], code: str, games: int) -> dict:
+def _club_data(clubs: Optional[ClubStore], code: str, games: int, device: Optional[str] = None) -> dict:
     club = clubs.get(code) if clubs is not None and is_club_code(code) else None
     if club is None:
         raise ApiError("not_found", t("No club with that code. Check it and try again."))
-    members = sorted(club["members"].values(), key=lambda m: (-m["rating"], -m["wins"], m["name"].casefold()))
+    # The table: members who have played (a name only in the list has no rating to show).
+    members = sorted((m for m in club["members"].values() if m["games"]),
+                     key=lambda m: (-m["rating"], -m["wins"], m["name"].casefold()))
     fields = ("name", "rating", "change", "games", "wins", "points", "best", "last_played")
     return {
         "code": club["code"],
@@ -679,6 +701,8 @@ def _club_data(clubs: Optional[ClubStore], code: str, games: int) -> dict:
         "games": [{"id": g["id"], "at": g["at"], "players": [dict(p) for p in g["players"]]}
                   for g in club["games"][:games]],
         "names": clubs.member_names(code),  # for name pickers: the most recently played first
+        "roster": clubs.roster(code),       # every member by name: has a PIN, games played
+        "me": clubs.me(code, device),       # the member this device is signed in as, or None
     }
 
 

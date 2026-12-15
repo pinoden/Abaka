@@ -362,6 +362,9 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
         return
     ss.my_clubs = ([code] + [c for c in ss.get("my_clubs", []) if c != code])[:MY_CLUBS_KEPT]
     mine = [view for view in _my_unfinished(store) if view.club == code]
+    # The member this browser is signed in as (Backlog item 46). Only the browser's own secret:
+    # one offered in a session's first moment may not be the one the browser already keeps.
+    me = clubs.me(code, _device())
 
     _, mid, _ = st.columns([0.4, 10, 0.4])
     with mid:
@@ -374,6 +377,7 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
         with board:
             with st.container(border=True, key="card-club-table"):
                 st.html(_club_table_html(club))
+            _render_members(clubs, code, me)
             if club["games"]:
                 with st.container(border=True, key="card-club-games"):
                     st.html(_club_games_html(club))
@@ -397,7 +401,7 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
                 if where == "local":
                     count = _player_count("club_local_count")
                     with st.form("club_local_game", border=False):
-                        typed = [_name_field(t("Player {i}", i=i), f"club_p{i}", known)
+                        typed = [_name_field(t("Player {i}", i=i), f"club_p{i}", known, me if i == 1 else None)
                                  for i in range(1, count + 1)]
                         if st.form_submit_button(t("Start game"), type="primary", icon=":material/play_arrow:",
                                                  use_container_width=True):
@@ -409,7 +413,11 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
                 else:
                     players = _player_count("club_online_count")
                     with st.form("club_online_game", border=False):
-                        name = _name_field(t("Your name"), "club_host", known)
+                        if me:  # a member plays under their own name: nobody else can, online
+                            st.html(f'<div class="ab-card-sub">{t("You play as {name}.", name=escape(me))}</div>')
+                            name = me
+                        else:
+                            name = _name_field(t("Your name"), "club_host", known)
                         st.caption(t("You get a link to send to the other players. They can also join from "
                                      "this page while you wait."))
                         if st.form_submit_button(t("Create game"), type="primary", icon=":material/add_link:",
@@ -421,8 +429,8 @@ def _render_club(store: RoomStore, clubs: ClubStore, code: str) -> None:
                 link, _ = _invite_link(code, "club")
                 if link:
                     st.code(link, language=None, wrap_lines=True)
-                st.caption(t("There is no sign-up. Whoever opens this link can start and join the club's games, "
-                             "and everyone who finishes one is in the table, under the name they played with."))
+                st.caption(t("Whoever opens this link sees the club and can start its games. Members sign in "
+                             "with their name and a PIN, so nobody else can play under their name online."))
 
 
 def _where_to_play() -> str:
@@ -462,17 +470,94 @@ def _watch_club_tables(club: str) -> None:
                 st.rerun()
 
 
-def _name_field(label: str, key: str, known: List[str]) -> str:
+def _name_field(label: str, key: str, known: List[str], default: Optional[str] = None) -> str:
     """
     A player's name. In a club that has players, a list of them that also takes a new name
     typed in (so the same player gets the same name every time); otherwise a text box.
+    `default`: the name picked at first (a signed-in member's own).
     """
     if not known:
         return st.text_input(label, placeholder=t("Name"), max_chars=20, key=key)
     # A different key from the text box: Streamlit keeps a widget's value by key and type.
-    picked = st.selectbox(label, known, index=None, key=f"{key}-pick", accept_new_options=True,
+    index = known.index(default) if default in known else None
+    # A field drawn before its default was known keeps its value: a new key picks the default.
+    picked = st.selectbox(label, known, index=index, key=f"{key}-pick" + (f"-{default}" if index is not None else ""),
+                          accept_new_options=True,
                           placeholder=t("Pick a player or type a new name"))
     return picked or ""
+
+
+def _render_members(clubs: ClubStore, code: str, me: Optional[str]) -> None:
+    """
+    The club's members (Backlog item 46): who is in it, signing in on this browser with a name
+    and a PIN, and adding a name. A member with a PIN plays the club's online games only from a
+    browser signed in as them.
+    """
+    roster = clubs.roster(code)
+    with st.container(border=True, key="card-club-members"):
+        names = "".join(
+            f'<li><span class="ab-name">{escape(m["name"])}</span>'
+            f'<span class="ab-member-state">{"&#128274;" if m["pin"] else ""}'
+            f'{"" if m["pin"] else t("not signed in yet")}</span></li>' for m in roster)
+        st.html(f'<div class="ab-card-title">{t("Members")}</div>'
+                f'<div class="ab-card-sub">&#128274; {t("signed in with a PIN: only they can play under that name online.")}</div>'
+                + (f'<ul class="ab-club-members">{names}</ul>' if roster else
+                   f'<div class="ab-card-sub">{t("Nobody yet. Add yourself below.")}</div>'))
+        notice = st.session_state.pop("club_notice", None)  # a refusal from the callbacks below
+        if notice:
+            st.error(error(notice))  # translated here: a callback runs before the page's language is set
+        if me:
+            with st.container(horizontal=True, key="club-me-row", vertical_alignment="center"):
+                st.markdown(t("You are **{name}** in this club, on this browser.", name=md(me)))
+                st.button(t("Sign out"), key="club-sign-out", type="tertiary", icon=":material/logout:",
+                          on_click=_club_change, args=(lambda: clubs.sign_out(code, _device()),))
+        elif _device() is None:  # the browser has not said which it is yet: a moment
+            st.caption(t("One moment…"))
+        else:
+            with st.form("club_sign_in", border=False):
+                how = t("Pick your name or type a new one, and a PIN of 4 to 8 digits. The first time, "
+                        "the PIN you type becomes yours; on another device, type the same PIN.")
+                st.html(f'<div class="ab-card-sub"><b>{t("This is me")}</b> · {how}</div>')
+                names = [m["name"] for m in roster]
+                _name_field(t("Your name"), "club_me", names)
+                st.text_input(t("PIN"), type="password", max_chars=8, key="club_pin")
+                st.form_submit_button(t("Sign in"), icon=":material/login:", use_container_width=True,
+                                      on_click=_club_change, args=(lambda: clubs.sign_in(
+                                          code, _typed_name("club_me", names), (ss_get("club_pin") or "").strip(),
+                                          _device()),))
+        with st.expander(t("Change the list")):
+            with st.form("club_add_member", border=False, clear_on_submit=True):
+                st.text_input(t("Add a member"), placeholder=t("Name"), max_chars=20, key="club_add")
+                st.form_submit_button(t("Add"), icon=":material/person_add:", use_container_width=True,
+                                      on_click=_club_change,
+                                      args=(lambda: clubs.add_member(code, ss_get("club_add") or ""),))
+            if me and roster:
+                st.caption(t("A member forgot their PIN, or a name was added by mistake:"))
+                who = st.selectbox(t("Member"), [m["name"] for m in roster], index=None, key="club_manage",
+                                   placeholder=t("Pick a member"))
+                with st.container(horizontal=True):
+                    st.button(t("Clear the PIN"), key="club-reset", disabled=not who, icon=":material/lock_reset:",
+                              on_click=_club_change, args=(lambda: clubs.reset_pin(code, who, _device()),))
+                    st.button(t("Remove"), key="club-remove", disabled=not who, icon=":material/delete:",
+                              on_click=_club_change,
+                              args=(lambda: clubs.remove_member(code, who, _device()),))
+
+
+def ss_get(key: str):
+    return st.session_state.get(key)
+
+
+def _typed_name(key: str, known: List[str]) -> str:
+    """What _name_field(..., key, known) holds, read in a callback."""
+    return (ss_get(f"{key}-pick") if known else ss_get(key)) or ""
+
+
+def _club_change(change) -> None:
+    """A button's change to a club's members, made before the page is drawn; a refusal is shown once."""
+    try:
+        change()
+    except ClubError as e:
+        st.session_state.club_notice = str(e)
 
 
 def _club_home_button() -> None:
@@ -483,7 +568,7 @@ def _club_home_button() -> None:
 
 
 def _club_table_html(club: dict) -> str:
-    members = sorted(club["members"].values(), key=lambda m: (-m["rating"], -m["wins"], m["name"].casefold()))
+    members = sorted((m for m in club["members"].values() if m["games"]), key=lambda m: (-m["rating"], -m["wins"], m["name"].casefold()))
     if not members:
         return (f'<div class="ab-card-title">{t("Table")}</div>'
                 f'<div class="ab-card-sub">{t("No games yet. Start one, and the table fills in when it ends.")}</div>')
@@ -1238,8 +1323,9 @@ def _join_form(store: RoomStore, view, key: str, device: Optional[str]) -> None:
     seated = {member_key(n) for n in view.names}
     known = [n for n in (get_clubs().member_names(view.club) if view.club else [])
              if member_key(n) not in seated]
+    me = get_clubs().me(view.club, _device()) if view.club else None  # a signed-in member (Backlog item 46)
     with st.form("join_game", border=False):
-        name = _name_field(t("Your name"), "join_name", known)
+        name = _name_field(t("Your name"), "join_name", known, me)
         if st.form_submit_button(t("Join game"), type="primary", icon=":material/login:",
                                  use_container_width=True):
             try:

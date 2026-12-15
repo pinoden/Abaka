@@ -115,7 +115,8 @@ def make_stores() -> "Tuple[rooms.RoomStore, club_module.ClubStore]":
     club_repository = repository("abaka_clubs", "clubs")
     clubs = club_module.ClubStore(repository=club_repository)
     games = repository()
-    store = rooms.RoomStore(repository=games, report_every=STATS_EVERY_SECONDS, on_game_over=clubs.record)
+    store = rooms.RoomStore(repository=games, report_every=STATS_EVERY_SECONDS, on_game_over=clubs.record,
+                             club_check=clubs.check_player)
     where = games.describe() if hasattr(games, "describe") else getattr(games, "folder", None) or "memory only"
     log.info("store started; games are saved in %s", where)
     for saved in (games, club_repository):

@@ -140,6 +140,19 @@ _ERRORS_RU = {
     "One reaction every two seconds, please.": "Не больше одной реакции в две секунды.",
     "Slow down a little: about one message a second.": "Чуть помедленнее: примерно одно сообщение в секунду.",
     "Each player needs a different name.": "У каждого игрока должно быть своё имя.",
+    "Type the member's name.": "Введите имя.",
+    "This name is already in the club.": "Такое имя в клубе уже есть.",
+    "The club's list is full.": "Список клуба заполнен.",
+    "This browser did not say which it is yet. Try again in a moment.":
+        "Браузер ещё не представился. Попробуйте через секунду.",
+    "A PIN is 4 to 8 digits.": "PIN-код — от 4 до 8 цифр.",
+    "Too many wrong PINs. Try again in 15 minutes.": "Слишком много неверных PIN-кодов. Попробуйте через 15 минут.",
+    "Wrong PIN.": "Неверный PIN-код.",
+    "Sign in as a member of the club first.": "Сначала войдите как член клуба.",
+    "There is no such member in the club.": "В клубе нет такого имени.",
+    "A member who has played stays in the club's table.": "Кто уже играл, остаётся в таблице клуба.",
+    "This name belongs to a club member with a PIN. Sign in on the club's page first, or play under another name.":
+        "Это имя члена клуба с PIN-кодом. Сначала войдите на странице клуба или играйте под другим именем.",
     "At least one player must be a person.": "Хотя бы один игрок должен быть человеком.",
     "That level does not exist.": "Такого уровня нет.",
     "Games against the computer do not count for a club.": "Игры с компьютером не идут в зачёт клуба.",
@@ -527,11 +540,35 @@ RU = {
     "You get a link to send to the other players. They can also join from this page while you wait.":
         "Вы получите ссылку, которую нужно отправить остальным игрокам. Пока вы ждёте, они могут "
         "присоединиться и с этой страницы.",
-    "There is no sign-up. Whoever opens this link can start and join the club's games, and everyone who "
-    "finishes one is in the table, under the name they played with.":
-        "Вступать в клуб не нужно. Каждый, кто откроет эту ссылку, может начинать игры клуба и "
-        "присоединяться к ним, а все, кто доиграл игру клуба, попадают в таблицу под именем, "
-        "с которым играли.",
+    "Whoever opens this link sees the club and can start its games. Members sign in with their name and a PIN, "
+    "so nobody else can play under their name online.":
+        "Кто откроет эту ссылку, видит клуб и может начинать его игры. Члены клуба входят со своим именем и "
+        "PIN-кодом, и онлайн под их именем больше никто играть не сможет.",
+    # ----- a club's members (Backlog item 46) -----
+    "You play as {name}.": "Вы играете как {name}.",
+    "not signed in yet": "ещё не входил(а)",
+    "Members": "Члены клуба",
+    "signed in with a PIN: only they can play under that name online.":
+        "вошёл с PIN-кодом: онлайн под этим именем может играть только он сам.",
+    "Nobody yet. Add yourself below.": "Пока никого. Добавьте себя ниже.",
+    "You are **{name}** in this club, on this browser.": "В этом клубе вы — **{name}** (в этом браузере).",
+    "Sign out": "Выйти",
+    "This is me": "Это я",
+    "Pick your name or type a new one, and a PIN of 4 to 8 digits. The first time, the PIN you type becomes "
+    "yours; on another device, type the same PIN.":
+        "Выберите своё имя или введите новое и PIN-код из 4–8 цифр. В первый раз введённый PIN станет "
+        "вашим; на другом устройстве введите тот же PIN.",
+    "PIN": "PIN-код",
+    "Sign in": "Войти",
+    "Change the list": "Изменить список",
+    "Add a member": "Добавить в клуб",
+    "Add": "Добавить",
+    "A member forgot their PIN, or a name was added by mistake:":
+        "Кто-то забыл PIN-код или имя добавлено по ошибке:",
+    "Member": "Член клуба",
+    "Pick a member": "Выберите имя",
+    "Clear the PIN": "Сбросить PIN",
+    "One moment…": "Секунду…",
     "Where do you play?": "Где играете?",
     "Waiting for players": "Ждут игроков",
     "Online club games you can join now.": "Онлайн-игры клуба, к которым можно присоединиться сейчас.",

@@ -633,8 +633,17 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
     PR #92), as it keeps its games, so the card still lists them after a
     reload. Creating a club under a name this browser already has opens that
     club.
-  - A club has no sign-up: whoever has its code starts and joins its games,
-    and everyone who finishes one is in its table. The page says so.
+  - Whoever has a club's code starts and joins its games, and everyone who
+    finishes one is in its table.
+  - Members (Backlog item 46, PR #93): the club keeps a list of names
+    (`member["pin"]`, `member["devices"]`, saved). A member signs in on a
+    device with their name and a PIN (`ClubStore.sign_in`; the first sets
+    it). A name with a PIN takes a seat in the club's online games only from a
+    device signed in as it: `RoomStore(club_check=clubs.check_player)`, called
+    without the store's lock. Games on one device are not checked. Five wrong
+    PINs for a member in 15 minutes stop the checks (`PinTries`, the API's
+    `too_fast`; counted in memory). The page uses only the browser's own
+    secret (`device()`), never an offered one: the card waits for the browser.
   - The page lists the club's online games that wait for players
     (`store.club_tables`, looked for every 5 s, `POLL_CLUB`; the API's
     `tables`), to join from there, and this browser's unfinished games of
@@ -937,7 +946,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -2016,7 +2025,72 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       waiting club games. The server offers both (`discard`, the club's
       `tables`).
 
-## Status (2026-12-14, PR #92)
+46. **A club's members, with a PIN.** Done in PR #93 (the website and the API;
+    the phone app's screens are next).
+    > (the tester, through the owner) "Вообще, без личного кабинета сложно. Надо
+    > либо регистрировать игроков, либо вот так кустарно подгонять. Иначе не вижу
+    > способа как работать с клубами и прочее."
+    >
+    > (the owner, choosing the first step of the plan: a club's list of members
+    > with a name and a PIN, accounts later for the app) "Yes I like your plan,
+    > let's start"
+    - A club's page has a "Members" card: every member's name, 🔒 for those who
+      signed in with a PIN, "not signed in yet" for the others.
+    - "This is me": a member picks their name (or types a new one) and a PIN of
+      4 to 8 digits. The first time, the PIN becomes theirs; on another device
+      they type the same PIN. The browser then says "You are Ann in this club".
+    - A member with a PIN plays the club's online games under that name only
+      from a browser signed in as them: anyone else is refused. A signed-in
+      member's own name is filled in for a new club game ("You play as Ann.").
+    - Games on one device are not checked: their players sit at one table.
+    - "Change the list": anyone with the club's code adds a name. A signed-in
+      member clears a PIN someone forgot (that member then signs in with a new
+      one) or removes a name added by mistake (only one without games).
+    - The table lists the members who have played; the list, everyone.
+    - No e-mail, no account: a PIN for one club. Accounts are for later, in the
+      phone app (Decision log).
+
+## Status (2026-12-14, PR #93)
+
+- **A club's members, with a PIN (Backlog item 46):** PR #93.
+  - `ClubStore`: `roster`, `add_member`, `sign_in`, `me`, `sign_out`,
+    `reset_pin`, `remove_member`, `check_player`. A member keeps a salted PIN
+    hash (PBKDF2) and the hashes of up to 5 devices, saved with the club.
+    `RoomStore(club_check=...)` asks `check_player`, without its lock, before
+    a name takes a seat in a club's online game (`create`, `join`, a free
+    seat's `reclaim`).
+  - The API: `club_add_member`, `club_sign_in`, `club_sign_out`,
+    `club_reset_pin`, `club_remove_member`; `club` answers carry `roster` and
+    `me`. `members` stays the table (who has played), as before.
+  - Checked:
+    - 18 new tests (`tests/test_club_members.py`): the first sign-in sets the
+      PIN, another device needs it; PIN format; five wrong PINs and even the
+      right one waits 15 minutes; one member per device; adding and removing
+      names; a forgotten PIN cleared; hashes, never the PIN or the device,
+      saved, and kept after a restart; a club saved before; creating, joining
+      and a free seat refused for someone else's name; the check never under
+      the store's lock; the API; the page (signing in, a wrong PIN in
+      Russian, the member's own name in an online game, the table, no
+      sign-in before the browser has said which it is). With the check
+      switched off, 4 of them failed.
+    - The website check's club flow now signs a member in on one browser and
+      finds the name locked on another. With the members card left out, it
+      failed. Run six times, two at a time, all passed (an earlier run under
+      load found the bug below).
+    - In Chromium at 390px in Russian and 1300px in English: the card, the
+      list, the sign-in and the signed-in state; no sideways scrolling.
+    - Every Python test on 3.13 (473; the 8 database tests skipped, no
+      Postgres running), 3.9 and 3.8; `ruff check`.
+  - Found on the way: in a page's first moment the browser has not yet said
+    which it is, and the secret the page offers may not be the one the
+    browser keeps. A sign-in then was bound to a secret the browser dropped a
+    moment later, and the member looked signed out. The members card now
+    waits for the browser ("One moment…") and uses only its own secret.
+  - Load-test row: no slowdown (36% CPU, 7.9 ms median poll, page run 83 ms).
+  - Not done: the phone app's screens for members (the server offers
+    everything they need).
+
+## Earlier status (2026-12-14, PR #92)
 
 - **A tester's third round, clubs and saved games (Backlog item 45):** PR #92.
   - The browser keeps its clubs (`abaka_clubs` in local storage, next to its
@@ -3375,7 +3449,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
 - **Starting throw (owner request 5):** merged in PR #18. On the live app
   it crashed "Start game" until PR #19, which reloads modules left stale by
   the update (Decision log).
-- **Tests:** (since PR #92: 455 on Python 3.13 with a test database and Chromium, none skipped; 453 on 3.9 and on 3.8, where 22 and 94 are skipped. PR #92 added 15, of clubs and saved games, in `test_tester_third_round.py`; PR #91 added 2, of the races, in `test_races.py`; PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
+- **Tests:** (since PR #93: 473 on Python 3.13 with a test database and Chromium, none skipped; 471 on 3.9 and on 3.8, where 23 and 98 are skipped. PR #93 added 18, of a club's members, in `test_club_members.py`; PR #92 added 15, of clubs and saved games, in `test_tester_third_round.py`; PR #91 added 2, of the races, in `test_races.py`; PR #90 added 1, of a game kept for weeks, in `test_lifecycle.py`; PR #89 added 11, of games moving between one device and online, in `test_moving_games.py`; PR #88 added 3, of games the browser keeps, in `test_seats.py`; PR #87 added 8, listed in the Status of 2026-12-04. The older counts in this paragraph are of their time.) On Python 3.9 with Streamlit 1.48, 380 run and 20 are skipped:
   the 9 database tests, which need a test database (CI has one), the 10
   network tests, which need Streamlit 1.67's packages, and the website
   checks, which need Streamlit 1.67 and Chromium (CI has them all). On 3.8,
@@ -3625,7 +3699,12 @@ From the architecture review (details and file:line in
   - Not limited yet: how many requests one live connection may send, and how
     many connections one client may open.
   - Clubs are open to anyone with their 6-character code (30 bits): the
-    table can be read and games added to it. A script could find a club by
+    table can be read and games added to it. Since PR #93 a member's name
+    with a PIN is theirs in online club games; a game on one device can
+    still be played under any member's name, and anyone with the code can
+    add names to the list. A 4-digit PIN at 5 tries per 15 minutes holds
+    about two weeks of steady guessing for half the chance; members may choose
+    up to 8 digits. A script could find a club by
     trying codes only very slowly while there are few clubs (about a billion
     codes).
   - The site sends no Content-Security-Policy or Strict-Transport-Security
@@ -3675,6 +3754,40 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-14: a club's members, with a PIN (Claude Code, PR #93)**
+
+- The tester: without accounts, clubs are hard ("register the players, or
+  fudge it like this"). The owner chose the lighter of the two from the plan
+  given that day: a club's list of members with a name and a PIN now, and
+  accounts later in the phone app, on the same idea of a member.
+- Why not accounts first: they need e-mail or Google/Apple sign-in, a
+  privacy policy and a way to delete an account (Apple's rule once an app has
+  accounts), and on Streamlit Cloud the page does not get the cookies such a
+  sign-in uses (PR #80). A PIN for one club needs none of that, and fixes what
+  the tester could not see: who is in the club, and whose name is whose.
+- A PIN, not a password: typed on a phone at the table. 4 to 8 digits,
+  PBKDF2 with a salt; 5 wrong ones per member per 15 minutes, then none is
+  checked until the time is up (counted per member, not per device, so a new
+  browser does not get new tries; someone can lock a member out for 15
+  minutes, which costs less than a guessed PIN).
+- The first sign-in sets the PIN, with no owner of the club to approve it:
+  the club has no owner, and whoever is first to a name at the table is,
+  among friends, that person. A wrong first claim is undone by any other
+  member ("Clear the PIN").
+- What a PIN protects: the name in the club's online games, where players
+  are apart and the rating is at stake. Not games on one device: the players
+  sit together, and asking each for a PIN at one phone would be a chore.
+- The check lives in the store (`club_check`), not in the page, so the API
+  and every page get it. It runs without the store's lock: the clubs may read
+  storage. A refusal is an ordinary `RoomError` (the API's `refused`).
+- Anyone with the code adds a name: a member may not be at the table to add
+  themselves. Removing needs a signed-in member, and only a name without
+  games: a member who played stays in the table.
+- The table stays the members who played; the list is everyone. `members` in
+  the API keeps its meaning; `roster` and `me` are added (protocol 1).
+- A device is one member per club: a family phone passed around signs out and
+  in. A member is signed in on at most 5 devices; a sixth drops the oldest.
 
 **2026-12-14: a tester's third round, clubs and saved games (Claude Code, PR #92)**
 

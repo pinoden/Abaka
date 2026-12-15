@@ -289,6 +289,11 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .ab-club-games { list-style: none; padding: 0; margin: .6rem 0 0; display: flex; flex-direction: column; gap: .35rem; }
 .ab-club-games li { display: flex; flex-wrap: wrap; gap: .2rem .6rem; font-size: .9rem; color: #6B7089;
   padding: .4rem 0; border-bottom: 1px solid #F0F1F6; }
+.ab-club-members { list-style: none; padding: 0 !important; margin: .6rem 0 .4rem !important; display: flex; flex-wrap: wrap; gap: .35rem; }
+.ab-club-members li { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem;
+  border-radius: 999px; background: #F1F2F8; font-size: .9rem; }
+.ab-club-members .ab-name { font-weight: 600; color: #1C2033; overflow-wrap: anywhere; }
+.ab-club-members .ab-member-state { color: #666C88; font-size: .8rem; }
 .ab-club-games .win { color: #1C2033; font-weight: 700; }
 .ab-club-games .ab-when { color: #666C88; font-variant-numeric: tabular-nums; min-width: 2.8rem; }
 @media (max-width: 640px) {

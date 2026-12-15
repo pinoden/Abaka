@@ -222,7 +222,7 @@ class TestPages(unittest.TestCase):
         self.assertTrue(any(w.key == "club_host" for w in page.text_input))
         self.assertFalse(any(w.key == "club_p1" for w in page.text_input))
         self.assertTrue(any("link to send to the other players" in c.value for c in page.caption))
-        self.assertTrue(any("There is no sign-up" in c.value for c in page.caption))
+        self.assertTrue(any("Members sign in" in c.value for c in page.caption))
         page.text_input(key="club_host").input("Ann")
         self.go(next(b for b in page.button if b.label == "Create game").click())
         view = self.store.view(page.session_state["room_code"])
