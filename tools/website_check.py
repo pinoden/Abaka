@@ -348,7 +348,8 @@ def check_club(browser, url: str, games: List[str]) -> str:
         raise Problem(f"the address does not hold the club's code ({club!r})")
     games.append(club)
     s.see(s.app.get_by_text("Where do you play?"), "the choice between one device and online")
-    s.see(s.app.get_by_text("There is no sign-up."), "the note on who is in a club")
+    s.see(s.app.get_by_text("Members sign in with their name and a PIN"), "the note on who is in a club")
+    s.see(s.key("card-club-members"), "the club's members")
     # A club game on one device, left half way: it is on the club's page.
     s.see(s.app.get_by_label("Player 1"), "the Player 1 box").fill(NAMES[0])
     s.see(s.app.get_by_label("Player 2"), "the Player 2 box").fill(NAMES[1])
@@ -396,6 +397,20 @@ def check_club(browser, url: str, games: List[str]) -> str:
     for screen in (s, guest):
         screen.see(screen.app.get_by_text("Who goes first?"), '"Who goes first?" in the club game')
         screen.healthy()
+    # A member signs in with a PIN (Backlog item 46): then the club's online games are theirs to
+    # play under that name, and the other browser sees the name locked.
+    new_tab(guest, f"{url}?club={club}&lang=en")
+    guest.see(guest.app.locator(".st-key-club_me input"), "the sign-in name box", START_MS).fill(NAMES[1])
+    guest.see(guest.app.locator(".st-key-club_pin input"), "the PIN box").fill("2468")
+    guest.see(guest.app.get_by_role("button", name="Sign in"), 'the "Sign in" button').click()
+    guest.see(guest.app.get_by_text("in this club, on this browser"), "the member signed in")
+    guest.see(guest.app.locator(".st-key-club_where").get_by_text("Online", exact=True), 'the "Online" choice').click()
+    guest.see(guest.app.get_by_text(f"You play as {NAMES[1]}."), "the member's own name for an online game")
+    guest.healthy()
+    new_tab(s, f"{url}?club={club}&lang=en")
+    s.see(s.app.locator(".ab-club-members li", has_text=NAMES[1]).locator(".ab-member-state", has_text="\U0001F512"),
+          "the signed-in member, locked, on another browser", START_MS)
+    s.healthy()
     guest.close()
     s.close()
     return f"club {club}"

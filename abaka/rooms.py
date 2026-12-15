@@ -394,7 +394,7 @@ class RoomStore:
 
     def __init__(self, starting_throw: bool = True, save_dir: Union[str, Path, None] = None,
                  report_every: Optional[float] = None, repository=None, on_game_over=None,
-                 computer_pace: float = COMPUTER_PACE_SECONDS) -> None:
+                 computer_pace: float = COMPUTER_PACE_SECONDS, club_check=None) -> None:
         """
         starting_throw: each game opens with the starting throw (lowest total goes first).
         save_dir: keep every room in a JSON file there (a FileRepository). Saved rooms are
@@ -407,6 +407,10 @@ class RoomStore:
             released): room, game (its number in the room), club, names, scores, at.
             The app records club games with it (abaka/clubs.py).
         computer_pace: seconds between the computer's steps (tests: 0).
+        club_check: called as club_check(club, name, device) before a name takes a seat in
+            a club's online game, without the lock; it raises (any ValueError) when that
+            name may not play from that device: a club member with a PIN
+            (ClubStore.check_player). Its message becomes the refusal.
         """
         self.computer_pace = computer_pace
         self._lock = threading.Lock()
@@ -416,6 +420,7 @@ class RoomStore:
         self._retired = False
         self.starting_throw = starting_throw
         self.on_game_over = on_game_over
+        self.club_check = club_check
         if repository is None and save_dir is not None:
             repository = FileRepository(save_dir)
         self._repository = repository
@@ -474,6 +479,7 @@ class RoomStore:
         """
         if not MIN_PLAYERS <= int(players) <= MAX_PLAYERS:
             raise RoomError(f"A game is for {MIN_PLAYERS} to {MAX_PLAYERS} players.")
+        self._check_club_player(club, clean_name(host_name, "Player 1"), device)
         with self._lock:
             self._make_room_for_one_more()
             code = self._new_code()
@@ -537,8 +543,13 @@ class RoomStore:
         Take a free seat in a room, with its key (from the link or the full code). The game
         starts once every seat is taken. `device`: the secret this device keeps (see create). In a club game a name already at the table (ignoring
         capitals and spaces) is refused: the club counts it as one member, who would then play
-        against themselves.
+        against themselves. A club member with a PIN joins only from a device signed in as them
+        (club_check).
         """
+        with self._lock:
+            club = self._get(code, key).club
+        if club is not None:
+            self._check_club_player(club, clean_name(name, ""), device)
         with self._lock:
             room = self._get(code, key)
             if room.engine is not None or len(room.names) >= room.capacity:
@@ -555,6 +566,17 @@ class RoomStore:
             pending = self._snapshot(room)
         self._write(pending)
         return token
+
+    def _check_club_player(self, club: Optional[str], name: str, device: Optional[str]) -> None:
+        """Called without the lock: the clubs may read storage. See club_check."""
+        if club is None or self.club_check is None or not name:
+            return
+        try:
+            self.club_check(club, name, device)
+        except RoomError:
+            raise
+        except ValueError as e:
+            raise RoomError(str(e)) from None
 
     def start_now(self, code: str, token: str) -> None:
         """The creator starts the game early with the players who have joined (at least two)."""
@@ -641,6 +663,12 @@ class RoomStore:
         (NotYours) and has to be let in (ask): knowing a game's link is not enough to play as
         one of its players (owner, Backlog item 37).
         """
+        with self._lock:
+            room = self._get(code, key)
+            free = room.club if seat in room.free_seats and 0 <= seat < len(room.names) else None
+            name = room.names[seat] if free else ""
+        if free:  # a free seat of a club game: the name's PIN still counts
+            self._check_club_player(free, name, device)
         with self._lock:
             room = self._get(code, key)
             if not 0 <= seat < len(room.names):

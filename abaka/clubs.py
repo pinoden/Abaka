@@ -16,18 +16,28 @@ adds it to the club:
 - the club keeps each player's games, wins, total and best score, and the most
   recent games.
 
+Members (Backlog item 46): a club also keeps a list of its members, so everyone can see
+who is in it. Anyone with the club's code adds a name; a member signs in on a device
+with their name and a PIN (4 to 8 digits, set by the first sign-in), and from then on
+the club knows that device as that member. A name with a PIN plays in the club's online
+games only from a device signed in as it (check_player). No accounts, no e-mail: a
+PIN for one club. The PIN and the devices are kept as salted hashes.
+
 A club is saved through a repository (abaka/repository.py: files, Postgres or
 both), like rooms but in its own folder or table. A result is recorded once: its
 id ("ROOM:game") is remembered.
 """
 
+import hashlib
+import hmac
 import logging
+import re
 import secrets
 import threading
 import time
 from typing import Dict, List, Optional
 
-from .rooms import CODE_ALPHABET, MAX_NAME_LENGTH, clean_name, member_key, normalize_code
+from .rooms import CODE_ALPHABET, MAX_NAME_LENGTH, _device_hash, clean_name, member_key, normalize_code
 
 log = logging.getLogger("abaka")
 
@@ -38,10 +48,20 @@ K_FACTOR = 32.0                 # the most a rating can move in one two-player g
 GAMES_KEPT = 200                # recent games a club shows and remembers
 CLUB_TTL_SECONDS = 365 * 24 * 60 * 60   # clubs nobody played in for a year are deleted
 CLUBS_IN_MEMORY = 500
+MAX_MEMBERS = 60                # names in a club's list
+DEVICES_KEPT = 5                # devices a member can be signed in on at once
+PIN_PATTERN = re.compile(r"[0-9]{4,8}")
+PIN_TRIES = 5                   # wrong PINs for one member...
+PIN_TRIES_SECONDS = 15 * 60     # ...in this long, and that member's PIN is not checked until they pass
+_PIN_ROUNDS = 20000             # PBKDF2 rounds: about 10 ms a check
 
 
 class ClubError(ValueError):
     """A request about clubs that cannot be met; the text is shown to the player."""
+
+
+class PinTries(ClubError):
+    """Too many wrong PINs for one member just now (the API's too_fast)."""
 
 
 def rating_changes(ratings: List[float], scores: List[int], k: float = K_FACTOR) -> List[float]:
@@ -74,6 +94,7 @@ class ClubStore:
         self._lock = threading.Lock()
         self._clubs: Dict[str, dict] = {}
         self._repository = repository
+        self._tries: Dict[tuple, List[float]] = {}  # (club, member) -> times of wrong PINs, in memory only
         if repository is not None:
             repository.prune(time.time() - CLUB_TTL_SECONDS)
 
@@ -116,6 +137,127 @@ class ClubStore:
             members = sorted(club["members"].values(), key=lambda m: (-m["last_played"], m["name"].casefold()))
             return [m["name"] for m in members]
 
+    # ----- members -----
+    def roster(self, code: str) -> List[dict]:
+        """The club's members, by name: whether each has a PIN (signed in somewhere) and their games."""
+        with self._lock:
+            club = self._club(normalize_code(code))
+            if club is None:
+                return []
+            members = sorted(club["members"].values(), key=lambda m: m["name"].casefold())
+            return [{"name": m["name"], "pin": bool(m.get("pin")), "games": m["games"]} for m in members]
+
+    def add_member(self, code: str, name: str) -> str:
+        """Put a name in the club's list (anyone with the club's code may). Returns the name as kept."""
+        name = clean_name(name, "")
+        if not name:
+            raise ClubError("Type the member's name.")
+        with self._lock:
+            club = self._open(code)
+            if member_key(name) in club["members"]:
+                raise ClubError("This name is already in the club.")
+            if len(club["members"]) >= MAX_MEMBERS:
+                raise ClubError("The club's list is full.")
+            club["members"][member_key(name)] = _new_member(name)
+            self._changed(club)
+        return name
+
+    def sign_in(self, code: str, name: str, pin: str, device: Optional[str]) -> str:
+        """
+        This device is `name` in the club from now on. A member without a PIN gets this one
+        (a name not in the list joins it); a member with one must give it. Returns the name.
+        """
+        name = clean_name(name, "")
+        device_hash = _device_hash(device)
+        if not name:
+            raise ClubError("Type the member's name.")
+        if device_hash is None:
+            raise ClubError("This browser did not say which it is yet. Try again in a moment.")
+        if not isinstance(pin, str) or not PIN_PATTERN.fullmatch(pin):
+            raise ClubError("A PIN is 4 to 8 digits.")
+        key = member_key(name)
+        now = time.time()
+        with self._lock:
+            club = self._open(code)
+            member = club["members"].get(key)
+            if member is None:
+                if len(club["members"]) >= MAX_MEMBERS:
+                    raise ClubError("The club's list is full.")
+                member = club["members"][key] = _new_member(name)
+            if member.get("pin"):
+                tries = [at for at in self._tries.get((club["code"], key), []) if at > now - PIN_TRIES_SECONDS]
+                if len(tries) >= PIN_TRIES:
+                    raise PinTries("Too many wrong PINs. Try again in 15 minutes.")
+                if not _pin_matches(member["pin"], pin):
+                    self._tries[(club["code"], key)] = tries + [now]
+                    raise ClubError("Wrong PIN.")
+                self._tries.pop((club["code"], key), None)
+            else:
+                member["pin"] = _hash_pin(pin)
+            for other in club["members"].values():  # one member per device in a club
+                if device_hash in other.get("devices", []):
+                    other["devices"] = [d for d in other["devices"] if d != device_hash]
+            member["devices"] = ([device_hash] + member.get("devices", []))[:DEVICES_KEPT]
+            self._changed(club)
+            return member["name"]
+
+    def me(self, code: str, device: Optional[str]) -> Optional[str]:
+        """The member this device is signed in as in the club, or None."""
+        device_hash = _device_hash(device)
+        if device_hash is None:
+            return None
+        with self._lock:
+            club = self._club(normalize_code(code))
+            member = _member_on(club, device_hash) if club is not None else None
+            return member["name"] if member is not None else None
+
+    def sign_out(self, code: str, device: Optional[str]) -> None:
+        """This device is nobody in the club any more (the PIN stays)."""
+        device_hash = _device_hash(device)
+        with self._lock:
+            club = self._club(normalize_code(code))
+            member = _member_on(club, device_hash) if club is not None and device_hash else None
+            if member is not None:
+                member["devices"] = [d for d in member["devices"] if d != device_hash]
+                self._changed(club)
+
+    def reset_pin(self, code: str, name: str, device: Optional[str]) -> None:
+        """
+        A member who forgot their PIN: any member signed in on this device clears it, and
+        signs that member out everywhere. The member then signs in with a new PIN.
+        """
+        with self._lock:
+            club, target = self._by_member(code, name, device)
+            target["pin"], target["devices"] = None, []
+            self._tries.pop((club["code"], member_key(target["name"])), None)
+            self._changed(club)
+
+    def remove_member(self, code: str, name: str, device: Optional[str]) -> None:
+        """Take a name off the list (a typo): only one without games, by a member signed in on this device."""
+        with self._lock:
+            club, target = self._by_member(code, name, device)
+            if target["games"]:
+                raise ClubError("A member who has played stays in the club's table.")
+            del club["members"][member_key(target["name"])]
+            self._changed(club)
+
+    def check_player(self, code: Optional[str], name: str, device: Optional[str]) -> None:
+        """
+        May `name` play in the club's online game from this device? A member with a PIN plays
+        only from a device signed in as them. Raises ClubError otherwise.
+        """
+        if not code:
+            return
+        device_hash = _device_hash(device)
+        with self._lock:
+            club = self._club(normalize_code(code))
+            member = club["members"].get(member_key(clean_name(name, ""))) if club is not None else None
+            if member is None or not member.get("pin"):
+                return
+            if device_hash is None or device_hash not in member.get("devices", []):
+                raise ClubError("This name belongs to a club member with a PIN. Sign in on the club's page "
+                                "first, or play under another name.")
+
     # ----- results -----
     def record(self, result: dict) -> bool:
         """
@@ -134,8 +276,7 @@ class ClubStore:
             members = club["members"]
             keys = [member_key(n) for n in names]
             for key, name in zip(keys, names):
-                members.setdefault(key, {"name": name, "rating": START_RATING, "games": 0, "wins": 0,
-                                         "points": 0, "best": 0, "change": 0.0, "last_played": 0.0})
+                members.setdefault(key, _new_member(name))
             changes = rating_changes([members[k]["rating"] for k in keys], scores)
             best = max(scores)
             winners = [i for i, s in enumerate(scores) if s == best]
@@ -176,6 +317,28 @@ class ClubStore:
             return {**found, "players": players, "club": club["name"]}
 
     # ----- internals (call with self._lock held) -----
+    def _open(self, code: str) -> dict:
+        club = self._club(normalize_code(code))
+        if club is None:
+            raise ClubError("No club with that code. Check it and try again.")
+        return club
+
+    def _by_member(self, code: str, name: str, device: Optional[str]):
+        """(club, the member named) for a change only a signed-in member may make."""
+        club = self._open(code)
+        device_hash = _device_hash(device)
+        if device_hash is None or _member_on(club, device_hash) is None:
+            raise ClubError("Sign in as a member of the club first.")
+        target = club["members"].get(member_key(clean_name(name, "")))
+        if target is None:
+            raise ClubError("There is no such member in the club.")
+        return club, target
+
+    def _changed(self, club: dict) -> None:
+        club["version"] += 1
+        club["updated_at"] = time.time()
+        self._save(club)
+
     def _club(self, code: str) -> Optional[dict]:
         if not is_club_code(code):
             return None
@@ -212,6 +375,32 @@ class ClubStore:
             log.warning("could not save club %s: %s", club["code"], e)
 
 
+def _new_member(name: str) -> dict:
+    return {"name": name, "rating": START_RATING, "games": 0, "wins": 0, "points": 0, "best": 0,
+            "change": 0.0, "last_played": 0.0, "pin": None, "devices": []}
+
+
+def _member_on(club: Optional[dict], device_hash: Optional[str]) -> Optional[dict]:
+    if club is None or device_hash is None:
+        return None
+    return next((m for m in club["members"].values() if device_hash in m.get("devices", [])), None)
+
+
+def _hash_pin(pin: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", pin.encode("ascii"), bytes.fromhex(salt), _PIN_ROUNDS).hex()
+    return f"{salt}${digest}"
+
+
+def _pin_matches(stored: str, pin: str) -> bool:
+    try:
+        salt, digest = stored.split("$")
+        mine = hashlib.pbkdf2_hmac("sha256", pin.encode("ascii"), bytes.fromhex(salt), _PIN_ROUNDS).hex()
+    except (ValueError, AttributeError):
+        return False
+    return hmac.compare_digest(mine, digest)
+
+
 def _valid(data: dict, code: str) -> bool:
     try:
         return (data["code"] == code and isinstance(data["name"], str) and isinstance(data["members"], dict)
@@ -221,9 +410,9 @@ def _valid(data: dict, code: str) -> bool:
 
 
 def _copy(club: dict) -> dict:
-    return {**club, "members": {k: dict(m) for k, m in club["members"].items()},
+    return {**club, "members": {k: dict(m, devices=list(m.get("devices") or [])) for k, m in club["members"].items()},
             "games": [{**g, "players": [dict(p) for p in g["players"]]} for g in club["games"]]}
 
 
-__all__ = ["ClubStore", "ClubError", "member_key", "rating_changes", "is_club_code",
+__all__ = ["ClubStore", "ClubError", "PinTries", "member_key", "rating_changes", "is_club_code",
            "CLUB_CODE_LENGTH", "MAX_CLUB_NAME_LENGTH", "MAX_NAME_LENGTH", "START_RATING"]

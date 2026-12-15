@@ -276,16 +276,32 @@ other players too, and a client only drops it from its own list. Answer:
 
 ### Clubs
 
-A club has no sign-up: whoever has its code can open it and start or join
-its games, and everyone who finishes a club game is in its table, under the
-name they played with.
+Whoever has a club's code can open it and start or join its games, and
+everyone who finishes a club game is in its table, under the name they played
+with.
+
+A club also keeps a list of its members (Backlog item 46, added 2026-12-14). A
+member signs in on a device with their name and a PIN (4 to 8 digits): the first
+sign-in sets the PIN, any later device must give it. From then on that name
+plays the club's online games (`create`, `join`, a free seat's `rejoin` with
+`club`) only from a device signed in as it; from any other device they are
+`refused`. Games on one device are not checked: their players sit together.
+Five wrong PINs for one member in 15 minutes and that member's PIN is not
+checked for the rest of the 15 minutes (`too_fast`).
 
 #### `club`
 `club` (the club's 6-character code), `games` (how many recent games to list,
-default 10, at most 200). Answer `{"club": ...}`:
+default 10, at most 200), and optionally `device` (to learn `me`). Answer
+`{"club": ...}`:
 - `code` and `name`;
-- `members`, best first: `name`, `rating`, `change` (in their latest game),
-  `games`, `wins`, `points`, `best`, `last_played`;
+- `members`, best first: the table, the members who have played a club game:
+  `name`, `rating`, `change` (in their latest game), `games`, `wins`, `points`,
+  `best`, `last_played`;
+- `roster`: every member, by name: `name`, `pin` (true once they signed in
+  somewhere, so their name is theirs online) and `games`. Older servers leave
+  it out;
+- `me`: the member this `device` is signed in as, or null. Older servers leave
+  it out;
 - `games`, newest first: `id`, `at`, `players` (`name`, `score`, `change`);
 - `names`: the members' names, the most recently played first, for name pickers;
 - `tables`: the club's online games that wait for players, the newest first
@@ -295,6 +311,32 @@ default 10, at most 200). Answer `{"club": ...}`:
 
 #### `create_club`
 `name` → `{"club": ...}`, the new club, as `club` gives it.
+
+#### The members
+Each answers `{"club": ...}`, as `club` gives it (with `me` for the `device`
+sent). All take `club`, the club's code.
+
+#### `club_add_member`
+`name`. Puts a name in the list; anyone with the code may. A name already there
+is `refused`.
+
+#### `club_sign_in`
+`name`, `pin` (text, 4 to 8 digits), `device`. This device is that member from
+now on (a device is one member per club). A name not in the list joins it; a
+member without a PIN gets this one; a member with one must give it (`refused`,
+or `too_fast` after five wrong ones).
+
+#### `club_sign_out`
+`device`. This device is nobody in the club any more. The PIN stays.
+
+#### `club_reset_pin`
+`name`, `device`. A member who forgot their PIN: any member signed in on this
+`device` clears it and signs that member out everywhere. They sign in again
+with a new PIN.
+
+#### `club_remove_member`
+`name`, `device`. A name added by mistake, by a member signed in on this
+`device`; a member who has played stays (`refused`).
 
 ### The rules
 
@@ -545,7 +587,7 @@ what the app should do:
 | `not_seated` | The token holds no seat here; it was taken back on another device. Offer to rejoin. |
 | `not_yours` | The seat belongs to another device: offer to ask to be let in (`ask`). |
 | `outdated` | The move was made on an old state: draw the new state. Nothing to show. |
-| `too_fast` | Too many reactions or messages: show the message. |
+| `too_fast` | Too many reactions, messages, new games or wrong PINs: show the message. |
 | `retry` | The server is busy or was just updated: try again in a moment. |
 | `refused` | The rules or the game refused it (not your turn, the game is full, a row that cannot be written): show the message. |
 
