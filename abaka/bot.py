@@ -308,7 +308,7 @@ class _Board:
             change_of_balance, written = (k - 3) * n, ("X" if k == 3 else self.balance + (k - 3) * n)
             kept = True
         else:
-            required = (3 - k) * n if k >= 1 else 2 * n
+            required = (3 - k) * n
             if k == 0 and not self.endgame:
                 return None
             if self.balance < required and not self.endgame:
@@ -362,7 +362,7 @@ def _forced(n: int) -> List[Tuple[int, float]]:
         counts = [a * (1 - p) + (counts[i - 1] * p if i else 0.0) for i, a in enumerate(counts + [0.0])]
     changes: Dict[int, float] = {}
     for k, chance in enumerate(counts):
-        change = (k - 3) * n if k >= 3 else -((3 - k) * n if k >= 1 else 2 * n)
+        change = (k - 3) * n if k >= 3 else -((3 - k) * n)
         changes[change] = changes.get(change, 0.0) + chance
     return list(changes.items())
 

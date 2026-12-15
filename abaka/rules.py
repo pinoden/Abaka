@@ -49,7 +49,8 @@ crossed out at once.
 **School (rows 1-6).** Three dice of the row's number is par. Each extra die adds
 that number to your **school balance**; each missing die is paid from it. Paying
 from the balance gives up that row's bonus: its bonus cell is crossed out at once. You
-need at least one die of the number until all your combinations are filled. Ending with a negative balance costs 100 points
+need at least one die of the number until all your combinations are filled; after that
+a row with none costs three times its number. Ending with a negative balance costs 100 points
 per point below zero.
 
 **Bonuses.** The first player to complete a row decides its bonus: 3 x the number
@@ -97,7 +98,8 @@ RULES_MD_RU = """
 **Школа (строки 1-6).** Три кубика с числом строки — норма. Каждый лишний кубик добавляет
 это число к **балансу школы**; каждый недостающий оплачивается из баланса. Оплата из баланса
 лишает вас бонуса этой строки: его клетка сразу зачёркивается. Пока не заполнены все ваши
-комбинации, нужен хотя бы один кубик с числом строки. Если в конце баланс отрицательный,
+комбинации, нужен хотя бы один кубик с числом строки; потом строка без таких кубиков стоит
+три числа строки. Если в конце баланс отрицательный,
 каждое очко ниже нуля стоит 100 очков.
 
 **Бонусы.** Бонус строки определяет тот, кто первым её заполнит: 3 × число строки для школы,
