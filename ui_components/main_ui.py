@@ -24,7 +24,7 @@ from abaka.i18n import LANGUAGES, and_join, md, picked_dice_note, rerolled_dice_
 from ui_components.move_selection import render_move_picker
 from ui_components.races import render_races
 from ui_components.rules import rules_dialog
-from ui_components.scoreboard import render_scoreboard
+from ui_components.scoreboard import describe_move, render_scoreboard
 from ui_components.style import brand_html, chip, die_uri
 
 
@@ -178,7 +178,14 @@ def _render_play_panel(engine: GameEngine, me: Optional[int]):
         sub = t("Roll the dice to start the turn.")
     else:
         sub = t("Waiting for {name} to roll…", name=name)
-    st.html(f'{title}<div class="ab-turn-sub">{sub}</div>{_starter_summary(engine, me)}')
+    # What the last player wrote, at the top, so a phone need not scroll to the board to see it
+    # (a tester). The computer's own last throw has its line above its dice instead.
+    shown_with_dice = not engine.dice and last_throw(engine, getattr(engine, "computers", ()))
+    last = engine.last_move
+    note = ""
+    if last is not None and not shown_with_dice and not engine.is_game_over():
+        note = f'<div class="ab-last-move">{escape(describe_move(engine, last, me))}</div>'
+    st.html(f'{title}<div class="ab-turn-sub">{sub}</div>{note}{_starter_summary(engine, me)}')
 
     if not engine.dice:
         # The computer's final dice stay on the table, with what it wrote, until the next
