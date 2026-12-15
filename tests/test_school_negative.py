@@ -28,14 +28,14 @@ class TestSchoolNegativeEndgame(unittest.TestCase):
         slot = g.leftmost_slot(p, Category.SCHOOL_5)
         g.record_score(Category.SCHOOL_5, slot)
 
-        # Баланс ушёл в минус на 2*5 = 10: 2 - 10 = -8
-        self.assertEqual(p.school_balance, -8)
-        self.assertEqual(p.table[Category.SCHOOL_5][slot], -8)
+        # Баланс ушёл в минус на 3*5 = 15 (владелец, 2026-12-15): 2 - 15 = -13
+        self.assertEqual(p.school_balance, -13)
+        self.assertEqual(p.table[Category.SCHOOL_5][slot], -13)
         # «Минус» сразу перечёркивает бонус строки школы (решение владельца, 2026-11-16)
         self.assertEqual(p.table[Category.SCHOOL_5][3], 'X')
 
-        # Финальный счёт: 27 единиц внизу + (-8) в школе + штраф -800 = -781
-        self.assertEqual(p.calculate_score(), -781)
+        # Финальный счёт: 27 единиц внизу + (-13) в школе + штраф -1300 = -1286
+        self.assertEqual(p.calculate_score(), -1286)
 
     def test_endgame_k1_allows_negative_balance(self):
         g = GameEngine(["P1"])

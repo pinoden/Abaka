@@ -946,7 +946,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94 and PR #95. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -2063,15 +2063,24 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       the code is shown only on the club's own page. The tester asked for a
       search by name. That would show every club to anyone, and a club opens
       with its code alone (Known issues), so it is the owner's choice.
-    - [ ] Waiting for the owner: School 1 with no 1 among the dice is offered
-      as -2, and the tester expected -3. The engine's rule (`abaka/school.py`,
-      since "added negative school") is: no dice of the number costs 2 x the
-      number, fewer than three but some costs (3 - k) x the number. The rules
-      text does not say it. Not changed: the rules are the owner's.
+    - [x] School with none of the row's number now costs 3 x the number, not
+      2 x (owner, 2026-12-15: "School should be -3x in that scenario, but it
+      should only be available if only school cells are available"). PR #95.
+      Writing such a row was already allowed only once every combination cell
+      is filled, so only the cost changed. The bot values it the same way, and
+      the rules text says it.
     - Not a fault: "Continue a game" differs between browsers and devices,
       since the list is kept in each browser (PR #88).
 
-## Status (2026-12-15, PR #94)
+## Status (2026-12-15, PR #95)
+
+- **School with no dice of the number costs 3 x the number (owner, Backlog item 47):**
+  PR #95. `abaka/school.py` and the bot's valuation (`abaka/bot.py`); the rules
+  text in both languages; the endgame test now expects -13 and a final score of
+  -1286. Every Python test on 3.8 and the ones around it on 3.13; `ruff check`.
+  A game's saved School cells are not rewritten: only new writes cost 3 x.
+
+## Earlier status (2026-12-15, PR #94)
 
 - **A tester's fourth round, the last move at the top (Backlog item 47):** PR #94.
   - `_render_play_panel` adds the last move's line under the turn's title for
@@ -3787,6 +3796,14 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-15: School with none of the number costs 3 x (Claude Code, PR #95)**
+
+- The owner, on the tester's report: -3 x the number, and only available when
+  only School cells are left. The second half was the rule already (a row with
+  no die of its number is refused until all combinations are filled), so the
+  change is the cost alone: (3 - dice) x the number for every count. The bot's
+  value of the School balance follows, so it plans for 3 x as well.
 
 **2026-12-15: the last move at the top of the play card (Claude Code, PR #94)**
 

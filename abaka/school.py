@@ -10,7 +10,7 @@ def record_school(engine, category: Category, slot_index: int) -> None:
       - k > 3 → добавить (k-3)*denom к балансу (записать новое значение).
       - k < 3 → платим недостачу:
           * если k >= 1 → стоимость (3-k)*denom;
-          * если k == 0 → стоимость 2*denom.
+          * если k == 0 → стоимость 3*denom (владелец, 2026-12-15).
         Обычная игра: (k==0 запрещён) и баланс должен хватать.
         Эндгейм: если вся нижняя часть заполнена (p.non_school_complete()),
                  разрешаем уходить в минус при любом k<3.
@@ -55,7 +55,7 @@ def record_school(engine, category: Category, slot_index: int) -> None:
         return
 
     # недостача (k < 3)
-    required = (3 - k) * denom if k >= 1 else 2 * denom
+    required = (3 - k) * denom
 
     # запрет k==0 до эндгейма
     if k == 0 and not p.non_school_complete():
