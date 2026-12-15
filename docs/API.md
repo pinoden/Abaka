@@ -338,6 +338,15 @@ with a new PIN.
 `name`, `device`. A name added by mistake, by a member signed in on this
 `device`; a member who has played stays (`refused`).
 
+#### `club_find`
+`name` (the club's name), `member`, `pin`, `device`. A club this device does not
+know any more (another browser, a new phone), found by its name and a member's
+name and PIN, whatever their capitals and spacing. This device is that member
+from now on, and the answer is the club, as `club` answers. Only a member with a
+PIN finds a club: a wrong club name, member or PIN is the same `refused`
+("No club found with that name, member and PIN."), and five wrong PINs for a
+member in 15 minutes are `too_fast`. Added 2026-12-15 (protocol 1).
+
 ### The rules
 
 #### `rules`

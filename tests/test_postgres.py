@@ -90,6 +90,15 @@ class TestPostgresRepository(unittest.TestCase):
         self.assertEqual(self.repo.prune(time.time() - 3600), 1)  # an empty keep works too
         self.assertEqual(sorted(self.repo.stored_versions()), ["NEW22"])
 
+    def test_clubs_are_found_by_name(self):
+        """Capitals and spacing aside, and never a deleted one (a club found by name, 2026-12-15)."""
+        self.repo.save("AAAAAA", 1, {"name": "Нюкины  по понедельникам"})
+        self.repo.save("BBBBBB", 1, {"name": "Other"})
+        self.repo.save("CCCCCC", 1, {"name": "нюкины по ПОНЕДЕЛЬНИКАМ"})
+        self.repo.delete("CCCCCC")
+        self.assertEqual(self.repo.named(" НЮКИНЫ по понедельникам "), ["AAAAAA"])
+        self.assertEqual(self.repo.named("nobody"), [])
+
     def test_unusable_data_is_quarantined(self):
         self.repo.save("AB2CD", 1, {"v": 1})  # creates the tables
         self.sql(f"INSERT INTO {self.table} (code, version, data) VALUES ('XY2ZW', 1, '[1, 2]')")

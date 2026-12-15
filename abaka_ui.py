@@ -323,6 +323,24 @@ def _render_clubs_card(clubs: ClubStore) -> None:
                             _open_club(code)
                         else:
                             st.error(t("No club with that code. Check it and try again."))
+            # Another browser or a new phone does not know the club, and its code is on the club's
+            # own page (a tester, 2026-12-15). A member with a PIN finds it by name; nobody else.
+            with st.expander(t("Lost your club? Find it by its name")):
+                st.caption(t("For members who signed in with a PIN on the club's page."))
+                with st.form("find_club_by_name", border=False):
+                    club_name = st.text_input(t("Club name"), max_chars=MAX_CLUB_NAME_LENGTH, key="find_club_name")
+                    member = st.text_input(t("Your name in the club"), max_chars=40, key="find_club_member")
+                    pin = st.text_input(t("PIN"), type="password", max_chars=8, key="find_club_pin")
+                    if st.form_submit_button(t("Find club"), icon=":material/search:", use_container_width=True):
+                        if _device() is None:
+                            st.error(t("One moment…"))
+                        else:
+                            try:
+                                found = clubs.find(club_name, member, pin.strip(), _device())
+                            except ClubError as e:  # PinTries too
+                                st.error(error(str(e)))
+                            else:
+                                _open_club(found)
 
 
 def _my_club_named(clubs: ClubStore, name: str) -> Optional[str]:

@@ -946,7 +946,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94 and PR #95. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -2059,10 +2059,13 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     - [x] Every player's last move is a line at the top of the play card
       ("Last move: Bob scored 42 in Sum", the same words as under the board),
       on the website. The computer's own line above its dice stays as it was.
-    - [ ] Waiting for the owner: a club cannot be found without its code, and
-      the code is shown only on the club's own page. The tester asked for a
-      search by name. That would show every club to anyone, and a club opens
-      with its code alone (Known issues), so it is the owner's choice.
+    - [x] A club found by its name (PR #96; the owner: "Pick the best solution
+      you like"). The tester could not find his club in another browser: a
+      browser keeps its own clubs, and the code is on the club's page. Under
+      the Clubs card, "Lost your club? Find it by its name": the club's name,
+      your name in it and your PIN open the club and sign this browser in. Only
+      a member with a PIN finds a club, so clubs are no list for anyone to
+      read.
     - [x] School with none of the row's number now costs 3 x the number, not
       2 x (owner, 2026-12-15: "School should be -3x in that scenario, but it
       should only be available if only school cells are available"). PR #95.
@@ -2072,7 +2075,32 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     - Not a fault: "Continue a game" differs between browsers and devices,
       since the list is kept in each browser (PR #88).
 
-## Status (2026-12-15, PR #95)
+## Status (2026-12-15, PR #96)
+
+- **A club found by its name (Backlog item 47):** PR #96.
+  - `ClubStore.find(name, member, pin, device)`: the clubs of that name
+    (capitals and spacing aside) in memory and in storage, the first whose
+    member has that PIN; this device signed in as them. Every miss has one
+    answer; wrong PINs count with the club page's (5 in 15 minutes).
+  - The repositories have `named(name)`: the files are read one by one, the
+    database gives every club's name and Python compares them.
+  - The API's `club_find`; the home page's "Lost your club? Find it by its
+    name" under the Clubs card.
+  - Checked:
+    - 11 new tests (`tests/test_find_club.py`) and a database test of
+      `named` (a Cyrillic name, a deleted club). The first try compared names
+      with Postgres's `lower()`, which in a "C" locale leaves Cyrillic as it
+      is: the tester's own club name was not found. Names are compared in
+      Python now.
+    - The website check's club flow: a new browser finds the club by its
+      name in capitals, with the member's name and a PIN made for the run
+      (two checks at once never find each other's club). With finding
+      switched off it failed.
+    - Every Python test on 3.13 with a local Postgres and Chromium (485, none
+      skipped) and on 3.8; `ruff check`.
+  - Not in the phone app yet (the API has it).
+
+## Earlier status (2026-12-15, PR #95)
 
 - **School with no dice of the number costs 3 x the number (owner, Backlog item 47):**
   PR #95. `abaka/school.py` and the bot's valuation (`abaka/bot.py`); the rules
@@ -3796,6 +3824,25 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-15: a club found by its name (Claude Code, PR #96)**
+
+- The tester, in a second browser: "I can't find my club without saved games;
+  where is the club's code?", and "at least a search by name". The owner let
+  me choose.
+- A plain search by name would list clubs to anyone, and a club's code is its
+  only door (anyone with it adds games). So the name finds a club only together
+  with a member's name and PIN (PR #93), and then signs the browser in. A
+  stranger learns nothing: the same answer for no such club, no such member and
+  a wrong PIN.
+- Wrong PINs share the club page's count per member, so the search is no
+  second door for guessing.
+- Two clubs may have one name; the one whose member has that PIN is opened.
+- A member must have set a PIN first. Someone who never signed in still needs
+  the club's code or a browser that knows the club.
+- Storage gets `named(name)`. The database's names are compared in Python:
+  `lower()` depends on the database's locale. Clubs are few, so reading every
+  name is cheap; rooms never use it.
 
 **2026-12-15: School with none of the number costs 3 x (Claude Code, PR #95)**
 

@@ -30,7 +30,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Collection, Dict, Optional, Union
+from typing import Collection, Dict, List, Optional, Union
 from urllib.parse import urlsplit
 
 log = logging.getLogger("abaka")
@@ -151,10 +151,31 @@ class FileRepository:
             except OSError:
                 pass
 
+    def named(self, name: str) -> List[str]:
+        """
+        The codes whose saved data has this `name`, whatever its capitals and spacing (clubs
+        are found by name: abaka/clubs.py). Reads every file, so only for a small folder.
+        """
+        wanted, found = _name_key(name), []
+        for path in sorted(self.folder.glob("*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(data, dict) and _name_key(data.get("name")) == wanted:
+                found.append(path.stem)
+        return found
+
     def _path(self, code: str) -> Path:
         if not _SAFE_CODE.match(code):
             raise ValueError(f"not a room code: {code!r}")
         return self.folder / f"{code}.json"
+
+
+
+def _name_key(name) -> str:
+    """A name compared whatever its capitals and spacing (as rooms.member_key)."""
+    return " ".join(name.split()).casefold() if isinstance(name, str) else ""
 
 
 _SAFE_TABLE = re.compile(r"^[a-z_][a-z0-9_]{0,40}$")
@@ -253,6 +274,18 @@ class PostgresRepository:
             pass
 
     # ----- Postgres only -----
+    def named(self, name: str) -> List[str]:
+        """The codes whose data has this `name`, whatever its capitals and spacing."""
+        try:
+            with self._lock:
+                # Every name, compared here: Postgres's lower() follows the database's locale,
+                # and in a "C" one it leaves Cyrillic as it is. Clubs are few (kept a year).
+                rows = self._execute(f"SELECT code, data->>'name' FROM {self.table} WHERE NOT deleted", (), "all")
+        except Exception as e:  # noqa: BLE001 - storage must never break a page
+            log.warning("database lookup by name failed: %s", _one_line(e))
+            return []
+        return [code for code, stored in rows if _name_key(stored) == _name_key(name)]
+
     def stored_versions(self) -> Dict[str, int]:
         """The stored version of every room (for the import of saved files)."""
         with self._lock:
@@ -436,6 +469,10 @@ class MirroredRepository:
             self._pending.pop(code, None)  # a write already under way is refused once the room is deleted
         self.primary.delete(code)
         self.mirror.delete(code)
+
+    def named(self, name: str) -> List[str]:
+        found = self.primary.named(name)
+        return found + [code for code in self.mirror.named(name) if code not in found]
 
     def prune(self, cutoff: float, keep: Collection[str] = ()) -> int:
         self.mirror.prune(cutoff, keep)
