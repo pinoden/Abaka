@@ -35,6 +35,7 @@ tests/test_website.py runs it in CI against local servers.
 
 import argparse
 import os
+import random
 import re
 import socket
 import subprocess
@@ -403,7 +404,8 @@ def check_club(browser, url: str, games: List[str]) -> str:
     # play under that name, and the other browser sees the name locked.
     new_tab(guest, f"{url}?club={club}&lang=en")
     guest.see(guest.app.locator(".st-key-club_me input"), "the sign-in name box", START_MS).fill(NAMES[1])
-    guest.see(guest.app.locator(".st-key-club_pin input"), "the PIN box").fill("2468")
+    pin = str(random.randint(100000, 999999))  # its own, so two checks at once never find each other's club
+    guest.see(guest.app.locator(".st-key-club_pin input"), "the PIN box").fill(pin)
     guest.see(guest.app.get_by_role("button", name="Sign in"), 'the "Sign in" button').click()
     guest.see(guest.app.get_by_text("in this club, on this browser"), "the member signed in")
     guest.see(guest.app.locator(".st-key-club_where").get_by_text("Online", exact=True), 'the "Online" choice').click()
@@ -413,6 +415,20 @@ def check_club(browser, url: str, games: List[str]) -> str:
     s.see(s.app.locator(".ab-club-members li", has_text=NAMES[1]).locator(".ab-member-state", has_text="\U0001F512"),
           "the signed-in member, locked, on another browser", START_MS)
     s.healthy()
+    # A browser that knows no club (a tester, 2026-12-15): the member finds it by its name.
+    found = Screen(browser, home, PHONE, "a club found by its name, a new browser (phone)")
+    found.see(found.app.get_by_text("Lost your club? Find it by its name"), "the way to find a club by name",
+              START_MS).click()
+    found.see(found.app.get_by_label("Club name").last, "the found club's name box").fill(CLUB.upper())
+    found.see(found.app.get_by_label("Your name in the club"), "the member's name box").fill(NAMES[1])
+    found.see(found.app.get_by_label("PIN"), "the PIN box").fill(pin)
+    found.see(found.app.get_by_role("button", name="Find club"), 'the "Find club" button').click()
+    found.see(found.app.get_by_text("in this club, on this browser"), "the found club, signed in")
+    there = found.app.evaluate("() => new URLSearchParams(location.search).get('club')")
+    if there != club:
+        raise Problem(f"found club {there!r}, not {club}")
+    found.healthy()
+    found.close()
     guest.close()
     s.close()
     return f"club {club}"

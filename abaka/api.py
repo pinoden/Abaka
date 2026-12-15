@@ -439,6 +439,14 @@ def _members(change: Callable[[_Request, ClubStore, str], None]):
     return run
 
 
+def _club_find(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
+    """A club found by its name and a member's name and PIN; this device is that member from now on."""
+    if clubs is None:
+        raise TryAgain("The server is busy right now. Please try again later.")
+    code = clubs.find(req.text("name"), req.text("member"), req.text("pin"), req.device(needed=True))
+    return _club(_Request(dict(req._data, club=code)), store, clubs)
+
+
 def _create_club(req: _Request, store: RoomStore, clubs: Optional[ClubStore]) -> dict:
     if clubs is None:
         raise TryAgain("The server is busy right now. Please try again later.")
@@ -478,6 +486,7 @@ _OPS: Dict[str, Callable[[_Request, RoomStore, Optional[ClubStore]], dict]] = {
     "discard": _discard,
     "club": _club,
     "create_club": _create_club,
+    "club_find": _club_find,
     "club_add_member": _members(lambda req, clubs, code: clubs.add_member(code, req.text("name"))),
     "club_sign_in": _members(lambda req, clubs, code: clubs.sign_in(
         code, req.text("name"), req.text("pin"), req.device(needed=True))),

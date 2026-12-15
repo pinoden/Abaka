@@ -185,21 +185,52 @@ class ClubStore:
                     raise ClubError("The club's list is full.")
                 member = club["members"][key] = _new_member(name)
             if member.get("pin"):
-                tries = [at for at in self._tries.get((club["code"], key), []) if at > now - PIN_TRIES_SECONDS]
-                if len(tries) >= PIN_TRIES:
-                    raise PinTries("Too many wrong PINs. Try again in 15 minutes.")
-                if not _pin_matches(member["pin"], pin):
-                    self._tries[(club["code"], key)] = tries + [now]
+                if not self._pin_right(club, key, member, pin, now):
                     raise ClubError("Wrong PIN.")
-                self._tries.pop((club["code"], key), None)
             else:
                 member["pin"] = _hash_pin(pin)
-            for other in club["members"].values():  # one member per device in a club
-                if device_hash in other.get("devices", []):
-                    other["devices"] = [d for d in other["devices"] if d != device_hash]
-            member["devices"] = ([device_hash] + member.get("devices", []))[:DEVICES_KEPT]
-            self._changed(club)
+            self._sign_device(club, member, device_hash)
             return member["name"]
+
+    def find(self, name: str, member: str, pin: str, device: Optional[str]) -> str:
+        """
+        A club this device has lost (another browser, a new phone): found by the club's name and
+        a member's name and PIN, and this device signed in as that member. Returns its code.
+
+        Only a member with a PIN finds a club, so the clubs are not a list for anyone to read.
+        Every miss has the same answer, whether the club, the member or the PIN was wrong.
+        Wrong PINs count as on the club's page (5 in 15 minutes per member).
+        """
+        name, member = clean_name(name, "", MAX_CLUB_NAME_LENGTH), clean_name(member, "")
+        device_hash = _device_hash(device)
+        if not name or not member:
+            raise ClubError("Type the club's name and your name in it.")
+        if device_hash is None:
+            raise ClubError("This browser did not say which it is yet. Try again in a moment.")
+        if not isinstance(pin, str) or not PIN_PATTERN.fullmatch(pin):
+            raise ClubError("A PIN is 4 to 8 digits.")
+        with self._lock:
+            codes = [code for code, club in self._clubs.items() if member_key(club["name"]) == member_key(name)]
+        if self._repository is not None and hasattr(self._repository, "named"):
+            codes += [code for code in self._repository.named(name) if code not in codes]  # without the lock
+        key, now, locked = member_key(member), time.time(), False
+        with self._lock:
+            for code in codes:
+                club = self._club(code)
+                if club is None or member_key(club["name"]) != member_key(name):
+                    continue
+                found = club["members"].get(key)
+                if found is None or not found.get("pin"):
+                    continue
+                try:
+                    if self._pin_right(club, key, found, pin, now):
+                        self._sign_device(club, found, device_hash)
+                        return club["code"]
+                except PinTries:
+                    locked = True
+        if locked:
+            raise PinTries("Too many wrong PINs. Try again in 15 minutes.")
+        raise ClubError("No club found with that name, member and PIN.")
 
     def me(self, code: str, device: Optional[str]) -> Optional[str]:
         """The member this device is signed in as in the club, or None."""
@@ -317,6 +348,25 @@ class ClubStore:
             return {**found, "players": players, "club": club["name"]}
 
     # ----- internals (call with self._lock held) -----
+    def _pin_right(self, club: dict, key: str, member: dict, pin: str, now: float) -> bool:
+        """Whether `pin` is the member's, counting a wrong one. PinTries after too many."""
+        tries = [at for at in self._tries.get((club["code"], key), []) if at > now - PIN_TRIES_SECONDS]
+        if len(tries) >= PIN_TRIES:
+            raise PinTries("Too many wrong PINs. Try again in 15 minutes.")
+        if not _pin_matches(member["pin"], pin):
+            self._tries[(club["code"], key)] = tries + [now]
+            return False
+        self._tries.pop((club["code"], key), None)
+        return True
+
+    def _sign_device(self, club: dict, member: dict, device_hash: str) -> None:
+        """This device is `member` in the club from now on: one member per device in a club."""
+        for other in club["members"].values():
+            if device_hash in other.get("devices", []):
+                other["devices"] = [d for d in other["devices"] if d != device_hash]
+        member["devices"] = ([device_hash] + member.get("devices", []))[:DEVICES_KEPT]
+        self._changed(club)
+
     def _open(self, code: str) -> dict:
         club = self._club(normalize_code(code))
         if club is None:
