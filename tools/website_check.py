@@ -216,6 +216,8 @@ def check_one_device(browser, url: str, size: Tuple[int, int], label: str, games
     s.until(lambda: "Cross out " in (confirm.inner_text() or ""), "the confirm button naming the row")
     confirm.click()
     s.see(s.app.get_by_text(re.compile(r"Last move:.*crossed out")), 'the crossed-out row in the "Last move" line')
+    s.see(s.app.locator(".ab-last-move").filter(has_text="crossed out"),
+          "the last move at the top of the play card (a phone need not scroll to the board)")
     s.see(s.app.locator(".ab-chart"), "the chart of scores by move under the board")
     # Its lines are an image, and the browser must have drawn it (an <svg> element is removed from the page).
     s.until(lambda: s.app.locator(".ab-chart-plot img").count() == 1 and s.app.locator(".ab-chart-plot img").first
