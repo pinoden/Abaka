@@ -5,7 +5,7 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { Button, Card, Choice, colors, Field, Muted, Notice, Screen, Title } from '@/components/ui';
@@ -15,10 +15,10 @@ import { fullCode, splitCode } from '@/lib/codes';
 import { errorText } from '@/lib/errors';
 import { startGame } from '@/lib/start';
 import {
-  forgetGame, type SavedClub, savedClubs, saveClub, type SavedGame, savedGames, updateGame,
+  forgetGame, type SavedClub, savedClubs, saveClub, type SavedGame, savedGames, tokenFor, updateGame,
 } from '@/lib/storage';
 
-const GAMES_SHOWN = 4; // as on the web (MY_GAMES_SHOWN)
+const GAMES_SHOWN = 6; // as on the web (MY_GAMES_SHOWN)
 const PLAYER_COUNTS = [2, 3, 4, 5];
 
 export default function Home() {
@@ -46,6 +46,7 @@ export default function Home() {
   const [finding, setFinding] = useState(false);
   const [found, setFound] = useState({ name: '', member: '', pin: '' });
   const [findError, setFindError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const nameLength = info?.limits.name ?? 20;
 
   useFocusEffect(useCallback(() => {
@@ -110,6 +111,33 @@ export default function Home() {
     }
   };
 
+  /**
+   * Deleting a game from "Continue a game", after a question (Backlog item 45). A game on one
+   * device is deleted for good (`discard`); an online game is its other players' too, so it
+   * only leaves this phone's list, and its code opens it again.
+   */
+  const deleteGame = async (game: SavedGame) => {
+    setBusy(true);
+    setError(null);
+    try {
+      if (game.local) {
+        const token = await tokenFor(game.code);
+        if (token) {
+          await connection.request('discard', { code: game.code, token }).catch((e) => {
+            if (e?.code !== 'not_found' && e?.code !== 'not_seated') throw e; // gone already
+          });
+        }
+      }
+      await forgetGame(game.code);
+      setGames(games.filter((g) => g.code !== game.code));
+      setDeleting(null);
+    } catch (e) {
+      setError(errorText(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /** A club this phone does not know (a new phone), found by its name and a member's name and PIN (Backlog item 47). */
   const findClub = async () => {
     setBusy(true);
@@ -158,19 +186,43 @@ export default function Home() {
         <Card testID="card-my-games">
           <Title>{t('Continue a game')}</Title>
           <Muted>{t('Your games are saved after every move.')}</Muted>
-          {games.map((game) => (
-            <Button
-              key={game.code}
-              kind="secondary"
-              testID={`continue-${game.code}`}
-              label={t('{code} · {kind} · {names}', {
-                code: game.code,
-                kind: game.local ? t('Same device') : t('Online'),
-                names: game.names.join(', '),
-              })}
-              onPress={() => router.push({ pathname: '/game/[code]', params: { code: game.code } })}
-            />
-          ))}
+          {games.map((game) => (deleting === game.code ? (
+            <View key={game.code} testID="delete-game" style={styles.deleting}>
+              <Notice tone="info" text={game.local
+                ? t('Delete game {code} ({names})? It cannot be brought back.', { code: game.code, names: game.names.join(', ') })
+                : t('Remove game {code} ({names}) from this list? The game stays for its players, and its link opens it again.',
+                    { code: game.code, names: game.names.join(', ') })} />
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <Button testID="delete-yes" label={game.local ? t('Delete') : t('Remove')} disabled={busy}
+                          onPress={() => deleteGame(game)} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button testID="delete-no" kind="secondary" label={t('Keep the game')} onPress={() => setDeleting(null)} />
+                </View>
+              </View>
+            </View>
+          ) : (
+            <View key={game.code} style={styles.row}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  kind="secondary"
+                  testID={`continue-${game.code}`}
+                  label={t('{code} · {kind} · {names}', {
+                    code: game.code,
+                    kind: game.local ? '👥' : '🌐',
+                    names: game.names.join(', '),
+                  })}
+                  onPress={() => router.push({ pathname: '/game/[code]', params: { code: game.code } })}
+                />
+              </View>
+              <Pressable testID={`forget-${game.code}`} accessibilityRole="button" accessibilityLabel={t('Delete')}
+                         onPress={() => setDeleting(game.code)}
+                         style={({ pressed }) => [styles.bin, pressed && { opacity: 0.6 }]}>
+                <Text style={styles.binText}>🗑</Text>
+              </Pressable>
+            </View>
+          )))}
         </Card>
       ) : null}
 
@@ -298,6 +350,10 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  deleting: { gap: 8 },
+  bin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
+  binText: { fontSize: 20 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   logo: { fontSize: 30, fontWeight: '800', color: colors.accent, letterSpacing: 0.5 },
   label: { fontSize: 14, color: colors.muted },

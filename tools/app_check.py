@@ -397,11 +397,12 @@ def check_one_device(browser, url: str, server: str, games: List[str]) -> None:
         phone.close()
 
 
-def check_moving(browser, url: str, games: List[str]) -> None:
+def check_moving(browser, url: str, server: str, games: List[str]) -> None:
     """
     A game on one device goes online and back (Backlog item 43): Ann's phone moves it online
     keeping Ann, Bob's phone takes his free seat with the game's full code, then moves the game
-    onto itself; Ann's phone says where it went.
+    onto itself; Ann's phone says where it went. Then Bob deletes it from "Continue a game"
+    (Backlog item 45): asked first, and gone for good, since it is on one device now.
     """
     ann = Phone(browser, url, "moving, Ann's phone")
     bob = Phone(browser, url, "moving, Bob's phone")
@@ -424,6 +425,18 @@ def check_moving(browser, url: str, games: List[str]) -> None:
         bob.see(bob.id("move-here"), 'the "Move the game here" button').click()
         bob.until(lambda: "👥" in bob.id("bar-code").inner_text(), "the game on Bob's phone alone")
         ann.see(ann.id("moved-away"), "Ann's phone told the game moved")
+        code = games[-1]
+        bob.id("home").click()
+        bob.see(bob.id(f"forget-{code}"), "the Delete button of the game").click()
+        bob.see(bob.id("delete-game").filter(has_text="cannot be brought back"), "the question before deleting")
+        bob.id("delete-no").click()
+        bob.see(bob.id(f"continue-{code}"), "the game kept after 'Keep the game'")
+        bob.id(f"forget-{code}").click()
+        bob.id("delete-yes").click()
+        bob.until(lambda: bob.id(f"continue-{code}").count() == 0, "the game gone from 'Continue a game'")
+        gone = api(server, op="state", code=full)
+        if gone.get("error") != "not_found":
+            raise Problem(f"moving: the deleted game still opens on the server ({gone})")
         for phone in (ann, bob):
             phone.healthy()
     finally:
@@ -659,7 +672,6 @@ def check_clubs(browser, url: str, server: str, games: List[str]) -> str:
         bob.see(bob.id("club-me").filter(has_text=NAMES[1]), "the club found on Bob's phone, signed in as him")
         if bob.id("club-code").inner_text().strip() != club:
             raise Problem("clubs: Bob's phone found another club")
-        bob.id("home").click()
 
         # The next game: the club's players tapped instead of typed. (The boxes still hold the
         # last game's names, and a tap on a name in a box takes it out: empty them first.)
@@ -680,16 +692,19 @@ def check_clubs(browser, url: str, server: str, games: List[str]) -> str:
         ann.id("club-create-online").click()
         online = ann.see(ann.id("game-code"), "the club game's waiting room").inner_text().strip()
         games.append(online.split()[0])
-        bob.see(bob.id("open-code"), "Bob's home page").fill(online)
-        bob.id("open-game").click()
+        # Bob, on the club's screen, sees it waiting and joins from there (Backlog item 45).
+        bob.see(bob.id("club-table-join").filter(has_text=NAMES[0]), "the club's game waiting for players, on Bob's phone",
+                ).click()
         bob.see(bob.id("join-name"), "the invite")
-        bob.until(lambda: bob.id("club-player").count() == 1, "the club's players not at the table")
-        if bob.id("club-player").first.inner_text().strip() != NAMES[1]:
-            raise Problem(f"clubs: the invite offers {bob.id('club-player').first.inner_text()!r}, not {NAMES[1]!r}")
+        # (The club's screen stays under the invite, hidden: only what is shown counts.)
+        offered = bob.id("club-player").filter(visible=True)
+        bob.until(lambda: offered.count() == 1, "the club's players not at the table")
+        if offered.first.inner_text().strip() != NAMES[1]:
+            raise Problem(f"clubs: the invite offers {offered.first.inner_text()!r}, not {NAMES[1]!r}")
         bob.id("join-name").fill(" test ANN")  # a player already at the table, spelled otherwise
         bob.id("join").click()
         bob.see(bob.page.get_by_role("alert").filter(has_text="своё имя"), "the refusal of a player at the table twice")
-        bob.id("club-player").first.click()
+        offered.first.click()
         bob.id("join").click()
         ann.see(ann.id("starting-throw"), "the club game starting on Ann's phone")
 
@@ -873,7 +888,7 @@ def run(build_url: str, server: str, flows=FLOWS, report=print) -> Tuple[List[st
                      ("computer", "a game against the computer, phone", lambda: check_computer(browser, url, games)),
                      ("wide screen", "a game for five in a desktop browser",
                       lambda: check_wide(browser, url, server, games)),
-                     ("moving", "a game moved online and back, two phones", lambda: check_moving(browser, url, games))]
+                     ("moving", "a game moved online and back, two phones", lambda: check_moving(browser, url, server, games))]
             for flow, label, step in steps:
                 if flow not in flows:
                     continue

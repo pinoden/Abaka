@@ -71,6 +71,8 @@ export type Club = {
   roster?: ClubRosterEntry[];
   /** The member this device is signed in as, or null. Older servers leave it out. */
   me?: string | null;
+  /** The club's online games waiting for players, newest first: `code` is the full code, for `join`. Older servers leave it out. */
+  tables?: { code: string; names: string[]; capacity: number }[];
 };
 
 /** A name in a club's list of members (Backlog item 46). */

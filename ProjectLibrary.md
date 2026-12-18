@@ -946,7 +946,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Item 48 (2026-12-18, the computer wrote an Abaka in School) is in PR #97. Item 49 (2026-12-18, a club's members and finding a club in the phone app) is in PR #98. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Item 48 (2026-12-18, the computer wrote an Abaka in School) is in PR #97. Item 49 (2026-12-18, a club's members and finding a club in the phone app) is in PR #98 and PR #99. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -2021,7 +2021,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       it is the other players' too, and its link opens it again.
     - [x] Saved games grouped (PR #92): the games without a club first, then
       each club's games under the club's name. Up to 6 are shown (were 4).
-    - Not in the phone app yet: the app has no Delete button and no list of
+    - (In the app since PR #99.) Not in the phone app yet: the app has no Delete button and no list of
       waiting club games. The server offers both (`discard`, the club's
       `tables`).
 
@@ -2095,8 +2095,35 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       website (the club's name, your name in it, your PIN).
     - An app from before shows a club as it did: the server's answers only gained
       fields.
+    - [x] The rest the website had and the app did not (owner: "Update app", then
+      "Add the missing parts"), PR #99:
+      - "Continue a game" has a 🗑 next to each game, which asks first: a game on
+        one device is deleted for good, an online game only leaves this phone's
+        list. Up to 6 games are shown (were 4), each marked 👥 or 🌐.
+      - A club's screen lists its online games waiting for players ("Waiting for
+        players", looked for every 5 s), to join with a tap.
 
-## Status (2026-12-18, PR #98)
+## Status (2026-12-18, PR #99)
+
+- **The phone app level with the website: deleting saved games, a club's waiting
+  games (Backlog item 49):** PR #99.
+  - `mobile/src/app/index.tsx`: the 🗑 and its question (`discard` with the
+    game's token for a game on one device; an online game only forgotten).
+    `mobile/src/app/club/[code].tsx`: `WaitingTables`, from the club's `tables`,
+    asked again every 5 s while the screen is shown.
+  - Texts: the website's own, already in `abaka/i18n.py`.
+  - Checked: the browser check's moving flow ends by deleting the game on Bob's
+    phone (keep first, then delete; the server then answers `not_found`); its
+    club flow has Bob join the online club game from the club's screen. With
+    `discard` not sent and the waiting games not drawn, both failed. All ten
+    flows, the app's 52 tests, typecheck, lint, the texts' test. Nothing the
+    website runs changed, so no load-test row.
+  - Found while checking: the club's screen stays under the game's in the web
+    build, hidden, so the check now counts only the name chips shown.
+  - Not done: the app's saved games grouped by club (the website groups them):
+    the app does not keep a game's club with it.
+
+## Earlier status (2026-12-18, PR #98)
 
 - **A club's members and finding a club, in the phone app (Backlog item 49):** PR #98.
   - `mobile/src/app/club/[code].tsx`: `ClubMembers`; `mobile/src/app/index.tsx`:
@@ -2111,7 +2138,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     flows, typecheck, lint; the texts' tests.
   - Load-test row: no slowdown.
   - Still not in the app: the Delete button for saved games, and a club's
-    waiting online games (Backlog item 45).
+    waiting online games (Backlog item 45). (Added in PR #99.)
 
 ## Earlier status (2026-12-18, PR #97)
 
@@ -3876,6 +3903,16 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-18: deleting games and a club's waiting games in the app (Claude Code, PR #99)**
+
+- The question before deleting is drawn in the list, in place of the game, not a
+  system dialog: `Alert` has no buttons in the web build, which CI plays.
+- The kind of game is the website's icon (👥, 🌐) rather than words, as on the
+  website since PR #92: with the 🗑 beside it, the words left no room for names.
+- The club's waiting games are asked for every 5 s with `club`, as the website's
+  fragment does; only `tables` is taken from the answer, so a form being filled
+  in is not redrawn.
 
 **2026-12-18: a club's members in the phone app (Claude Code, PR #98)**
 
