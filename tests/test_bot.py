@@ -255,6 +255,22 @@ class TestLevels(unittest.TestCase):
                 set_dice(engine, [6, 6, 6, 6], 6)  # Abaka on the first roll: 160
                 self.assertEqual(bot.next_step(engine, level, rng), ("score", Category.ABAKA, 0), level)
 
+    def test_an_abaka_with_room_is_always_written_as_abaka(self):
+        # The tester saw the Hard computer write an Abaka in School: it did so about 1 time in 12.
+        missed = []
+        for seed in range(24):
+            random.seed(seed)
+            seed_dice(seed)
+            rng = random.Random(seed)
+            engine = GameEngine(["A", "B"], starting_throw=True)
+            while not engine.is_game_over():
+                step = bot.next_step(engine, "hard", rng)
+                if step[0] in ("score", "cross") and any(
+                        m.category == Category.ABAKA for m in score_options(engine)) and step[1] != Category.ABAKA:
+                    missed.append((seed, step))
+                bot.apply_step(engine, step)
+        self.assertEqual(missed, [])
+
     def test_names_of_the_levels(self):
         set_language("en")
         self.assertEqual([bot.level_name(level) for level in bot.LEVELS], ["Easy", "Medium", "Hard"])
