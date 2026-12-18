@@ -20,6 +20,7 @@ import { startGame } from '@/lib/start';
 import { forgetClub, saveClub } from '@/lib/storage';
 
 const PLAYER_COUNTS = [2, 3, 4, 5];
+const CLUB_LOOK_MS = 5000; // the web's POLL_CLUB
 
 export default function ClubScreen() {
   const params = useLocalSearchParams<{ code: string }>();
@@ -49,7 +50,14 @@ export default function ClubScreen() {
         }
       },
     );
-    return () => { shown = false; };
+    // The club's waiting online games change while the screen is open: looked for every 5 s, as on the web.
+    const looking = setInterval(() => {
+      connection.request<{ club: Club }>('club', { club: code }).then(
+        ({ club: now }) => { if (shown) setClub((old) => (old ? { ...old, tables: now.tables } : old)); },
+        () => {}, // the next look, or the next visit, tries again
+      );
+    }, CLUB_LOOK_MS);
+    return () => { shown = false; clearInterval(looking); };
   }, [code, connection, t]));
 
   let body;
@@ -69,6 +77,7 @@ export default function ClubScreen() {
           <Text style={styles.clubName}>🏆 {club.name}</Text>
           <Muted>{t('Games started here count for the table.')}</Muted>
         </Card>
+        {club.tables?.length ? <WaitingTables tables={club.tables} /> : null}
         <ClubTable members={club.members} />
         {club.roster ? <ClubMembers club={club} onClub={setClub} onError={setError} /> : null}
         <LatestGames games={club.games} />
@@ -155,6 +164,23 @@ function NewClubGame({ club, onError }: { club: Club; onError: (error: string | 
                   onPress={() => start('create', { name: myName, players: capacity })} />
         </>
       )}
+    </Card>
+  );
+}
+
+/** The club's online games that wait for players (Backlog item 45): a tap opens the invite. */
+function WaitingTables({ tables }: { tables: NonNullable<Club['tables']> }) {
+  const { t } = useApp();
+  return (
+    <Card testID="club-tables">
+      <Title>{t('Waiting for players')}</Title>
+      <Muted>{t('Online club games you can join now.')}</Muted>
+      {tables.map((table) => (
+        <Button key={table.code} testID="club-table-join" kind="secondary"
+                label={t('Join {names} · {seated} of {capacity}',
+                         { names: table.names.join(', '), seated: table.names.length, capacity: table.capacity })}
+                onPress={() => router.push({ pathname: '/game/[code]', params: { code: table.code } })} />
+      ))}
     </Card>
   );
 }
