@@ -493,6 +493,12 @@ def choose_move(engine, board: Optional[_Board] = None, noise: float = 0.0,
     g = plain_engine(engine)
     board = board or _Board(g, g.current)
     options = score_options(g) + cross_options(g)
+    # An Abaka with room in its row is always written there. Valued as above, the computer
+    # sometimes put it in School instead (about 1 in 12, five of a kind in a School row it
+    # wanted filled), which players found absurd; written as Abaka, 800 games scored the same.
+    abaka = [m for m in options if m.category == Category.ABAKA and not m.cross]
+    if abaka:
+        return abaka[0]
     if not noise:
         return max(options, key=lambda m: _scored(board, g, m))
     rng = rng or random

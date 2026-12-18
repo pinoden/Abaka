@@ -56,3 +56,4 @@ records a row, and says if the new one is more than 25% worse.
 | 2026-12-15 | 9af1d6a+changes | Apple M1, 8 cores, Darwin | 3.9.20 / 1.48.1 | 100 every 1 s | 200 | 35 | 100 / 97 | 8.0 / 17.2 | 3.7 | 84.4 | 79 | - |
 | 2026-12-15 | fcb29b4+changes | Apple M1, 8 cores, Darwin | 3.9.20 / 1.48.1 | 100 every 1 s | 200 | 36 | 100 / 97 | 7.7 / 16.9 | 3.7 | 82.5 | 78 | - |
 | 2026-12-15 | 36e08da+changes | Apple M1, 8 cores, Darwin | 3.9.20 / 1.48.1 | 100 every 1 s | 200 | 35 | 100 / 97 | 7.8 / 16.8 | 3.6 | 83.8 | 75 | - |
+| 2026-12-18 | 73e05fc+changes | Apple M1, 8 cores, Darwin | 3.9.20 / 1.48.1 | 100 every 1 s | 200 | 15 | 100 / 95 | 3.4 / 12.3 | 1.6 | 90.7 | 64 | - |
