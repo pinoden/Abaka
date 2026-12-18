@@ -51,6 +51,7 @@ import argparse
 import functools
 import http.server
 import json
+import random
 import socket
 import sys
 import tempfile
@@ -637,6 +638,28 @@ def check_clubs(browser, url: str, server: str, games: List[str]) -> str:
         ann.id("club-table-button").click()
         ann.until(lambda: ann.id("club-row").count() == 2, "both players in the club's table")
         ann.see(ann.id("club-game"), "the game in the club's latest games")
+
+        # The members (Backlog item 46): Bob signs in with a PIN on this phone (his first device),
+        # and his own phone then finds the club by its name, his name and that PIN, signed in as
+        # him (Backlog item 47). Bob's name, so Ann's checks below meet the rules they test.
+        pin = str(random.randint(100000, 999999))  # two checks at once never find each other's club
+        ann.until(lambda: ann.id("club-member").count() == 2, "both players in the club's members")
+        ann.id("club-member-pick").filter(has_text=NAMES[1]).click()
+        ann.id("club-pin").fill(pin)
+        ann.id("club-sign-in").click()
+        ann.see(ann.id("club-me").filter(has_text=NAMES[1]), "Bob signed in on the first phone")
+        bob.see(bob.id("lost-club"), "Bob's home page").click()
+        bob.id("lost-club-name").fill("TEST CLUB")
+        bob.id("lost-club-member").fill(NAMES[1].lower())
+        bob.id("lost-club-pin").fill("0000")
+        bob.id("lost-club-find").click()
+        bob.see(bob.page.get_by_role("alert"), "the refusal of a wrong PIN")
+        bob.id("lost-club-pin").fill(pin)
+        bob.id("lost-club-find").click()
+        bob.see(bob.id("club-me").filter(has_text=NAMES[1]), "the club found on Bob's phone, signed in as him")
+        if bob.id("club-code").inner_text().strip() != club:
+            raise Problem("clubs: Bob's phone found another club")
+        bob.id("home").click()
 
         # The next game: the club's players tapped instead of typed. (The boxes still hold the
         # last game's names, and a tap on a name in a box takes it out: empty them first.)

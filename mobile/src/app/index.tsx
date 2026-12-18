@@ -43,6 +43,9 @@ export default function Home() {
   const [clubs, setClubs] = useState<SavedClub[]>([]);
   const [clubName, setClubName] = useState('');
   const [clubCode, setClubCode] = useState('');
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState({ name: '', member: '', pin: '' });
+  const [findError, setFindError] = useState<string | null>(null);
   const nameLength = info?.limits.name ?? 20;
 
   useFocusEffect(useCallback(() => {
@@ -102,6 +105,24 @@ export default function Home() {
       openClub(club.code);
     } catch (e) {
       setError(errorText(e, t)); // for example "Give the club a name."
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** A club this phone does not know (a new phone), found by its name and a member's name and PIN (Backlog item 47). */
+  const findClub = async () => {
+    setBusy(true);
+    setFindError(null);
+    try {
+      const { club } = await connection.request<{ club: Club }>(
+        'club_find', { name: found.name, member: found.member, pin: found.pin.trim() });
+      await saveClub({ code: club.code, name: club.name });
+      setFound({ name: '', member: '', pin: '' });
+      setFinding(false);
+      openClub(club.code);
+    } catch (e) {
+      setFindError(errorText(e, t)); // "No club found with that name, member and PIN."
     } finally {
       setBusy(false);
     }
@@ -249,6 +270,24 @@ export default function Home() {
                onSubmit={() => { if (clubCode.trim()) openClub(clubCode); }} />
         <Button testID="open-club" kind="secondary" label={t('Open club')} disabled={!clubCode.trim()}
                 onPress={() => openClub(clubCode)} />
+        <Button testID="lost-club" kind="quiet" label={t('Lost your club? Find it by its name')}
+                onPress={() => setFinding(!finding)} />
+        {finding ? (
+          <>
+            <Muted>{t("For members who signed in with a PIN on the club's page.")}</Muted>
+            {findError ? <Notice text={findError} /> : null}
+            <Field testID="lost-club-name" label={t('Club name')} value={found.name}
+                   onChange={(name) => setFound({ ...found, name })} maxLength={info?.limits.club_name ?? 30} />
+            <Field testID="lost-club-member" label={t('Your name in the club')} value={found.member}
+                   onChange={(member) => setFound({ ...found, member })} maxLength={40} />
+            <Field testID="lost-club-pin" label={t('PIN')} value={found.pin} pin maxLength={8}
+                   onChange={(pin) => setFound({ ...found, pin })}
+                   onSubmit={() => { if (!busy) findClub(); }} />
+            <Button testID="lost-club-find" kind="secondary" label={t('Find club')}
+                    disabled={busy || !found.name.trim() || !found.member.trim() || !found.pin.trim()}
+                    onPress={findClub} />
+          </>
+        ) : null}
       </Card>
 
       <Button kind="quiet" testID="rules-home" label={t('How to play')} onPress={() => router.push('/rules')} />

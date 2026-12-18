@@ -26,8 +26,9 @@ export function ChangeText({ change }: { change: Change }) {
  * The club's players, to tap instead of typing a name. `on`: whether a name is in use
  * (it is shown picked); a tap calls `onPick` with it.
  */
-export function PlayerChips({ names, on, onPick, hint }: {
+export function PlayerChips({ names, on, onPick, hint, testID = 'club-player' }: {
   names: string[];
+  testID?: string;
   on: (name: string) => boolean;
   onPick: (name: string) => void;
   hint: string;
@@ -42,7 +43,7 @@ export function PlayerChips({ names, on, onPick, hint }: {
           return (
             <Pressable
               key={name}
-              testID="club-player"
+              testID={testID}
               accessibilityRole="button"
               accessibilityState={{ selected: picked }}
               aria-pressed={picked}

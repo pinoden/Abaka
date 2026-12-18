@@ -67,7 +67,14 @@ export type Club = {
   games: ClubGame[];
   /** The members' names, the most recently played first: for name pickers. */
   names: string[];
+  /** Every member, by name; `pin` once they signed in somewhere (their name is theirs online). Older servers leave it out. */
+  roster?: ClubRosterEntry[];
+  /** The member this device is signed in as, or null. Older servers leave it out. */
+  me?: string | null;
 };
+
+/** A name in a club's list of members (Backlog item 46). */
+export type ClubRosterEntry = { name: string; pin: boolean; games: number };
 
 /** After a club game: the club's name, and how each player's rating moved. */
 export type ClubResult = {
@@ -234,7 +241,11 @@ export type SeatRequest = { seat: number; name: string; yours: boolean; title: s
 export type Asked = { status: 'waiting' | 'refused' | 'gone' } | ({ status: 'in' } & Seat);
 
 /** The operations that say which device is asking: the server keeps a seat for the device that took it. */
-const DEVICE_OPS = new Set(['create', 'join', 'rejoin', 'ask', 'asked', 'move_online']);
+const DEVICE_OPS = new Set([
+  'create', 'join', 'rejoin', 'ask', 'asked', 'move_online',
+  // A club's members: who this device is in the club (Backlog item 46).
+  'club', 'club_sign_in', 'club_sign_out', 'club_reset_pin', 'club_remove_member', 'club_find',
+]);
 
 /** A seat in a game: what create, create_local, join, rejoin and resume answer. */
 export type Seat = { code: string; token: string; state: State };
