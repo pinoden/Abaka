@@ -385,6 +385,31 @@ describe('the API client against a real server', { skip }, () => {
     const joined = await guest.request<Seat>('join', { code: `${host.code}-${host.state.key}`, name: 'Test Bob' });
     assert.deepEqual([joined.state.names, joined.state.club], [['Test Ann', 'Test Bob'], club.code]);
 
+    const ann = connect();
+    const other = connect('ru');
+    ann.useDevice(async () => 'club-ann-phone-00000001');
+    other.useDevice(async () => 'club-other-phone-000001');
+    // The members (Backlog item 46): a PIN, the name kept for its member, the club found by its name.
+    const fresh = (await ann.request<{ club: Club }>('club', { club: club.code })).club;
+    assert.deepEqual([fresh.roster?.length, fresh.me], [2, null]); // the two who played
+    const pin = String(100000 + Math.floor(Math.random() * 900000)); // two runs at once never find each other's club
+    const signed = (await ann.request<{ club: Club }>('club_sign_in', { club: club.code, name: 'Test Ann', pin })).club;
+    assert.equal(signed.me, 'Test Ann');
+    assert.deepEqual(signed.roster?.map((m) => [m.name, m.pin]), [['Test Ann', true], ['Test Bob', false]]);
+    // Another device sees the name locked, and cannot take it in an online club game.
+    const seen = (await other.request<{ club: Club }>('club', { club: club.code })).club;
+    assert.equal(seen.me, null);
+    // A wrong PIN finds nothing; the right one finds the club and signs this device in.
+    const wrong = await other.request('club_find', { name: 'Test Club', member: 'Test Ann', pin: '0000' }).catch((e) => e);
+    assert.ok(wrong instanceof ApiError && wrong.code === 'refused', String(wrong));
+    const found = (await other.request<{ club: Club }>('club_find', { name: ' test  CLUB ', member: 'TEST ANN', pin })).club;
+    assert.deepEqual([found.code, found.me], [club.code, 'Test Ann']);
+    // Adding a name, and signing out.
+    const added = (await ann.request<{ club: Club }>('club_add_member', { club: club.code, name: 'Test Cid' })).club;
+    assert.deepEqual(added.roster?.map((m) => m.name), ['Test Ann', 'Test Bob', 'Test Cid']);
+    const out = (await other.request<{ club: Club }>('club_sign_out', { club: club.code })).club;
+    assert.equal(out.me, null);
+
     const missing = await connection.request('club', { club: 'ZZZZZZ' }).catch((e) => e);
     assert.ok(missing instanceof ApiError && missing.code === 'not_found');
   });

@@ -262,6 +262,7 @@
   "You": "Вы",
   "You already have a club with this name. Here it is.": "Клуб с таким названием у вас уже есть. Вот он.",
   "You are **{name}** in this club, on this browser.": "В этом клубе вы — **{name}** (в этом браузере).",
+  "You are **{name}** in this club, on this phone.": "В этом клубе вы — **{name}** (на этом телефоне).",
   "You caught up in {row}: one cell to the bonus for {names}.": "Вы догнали в «{row}»: одна клетка до бонуса — {names}.",
   "You get a link to send to the other players. They can also join from this page while you wait.": "Вы получите ссылку, которую нужно отправить остальным игрокам. Пока вы ждёте, они могут присоединиться и с этой страницы.",
   "You play as {name}.": "Вы играете как {name}.",

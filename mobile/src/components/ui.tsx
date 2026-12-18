@@ -159,7 +159,7 @@ export function Choice<T extends string | number>({ options, value, onChange, te
  * "Go" and does what the button does, since on a phone the keyboard usually covers the
  * button.
  */
-export function Field({ label, value, onChange, placeholder, maxLength, testID, autoCapitalize, onSubmit }: {
+export function Field({ label, value, onChange, placeholder, maxLength, testID, autoCapitalize, onSubmit, pin }: {
   label?: string;
   value: string;
   onChange: (text: string) => void;
@@ -168,6 +168,8 @@ export function Field({ label, value, onChange, placeholder, maxLength, testID, 
   testID?: string;
   autoCapitalize?: 'none' | 'characters' | 'words';
   onSubmit?: () => void;
+  /** A PIN: digits, hidden as they are typed. */
+  pin?: boolean;
 }) {
   return (
     <View style={styles.field}>
@@ -180,7 +182,9 @@ export function Field({ label, value, onChange, placeholder, maxLength, testID, 
         placeholder={placeholder}
         placeholderTextColor={colors.faint}
         maxLength={maxLength}
-        autoCapitalize={autoCapitalize ?? 'words'}
+        autoCapitalize={pin ? 'none' : autoCapitalize ?? 'words'}
+        secureTextEntry={pin}
+        keyboardType={pin ? 'number-pad' : 'default'}
         autoCorrect={false}
         style={styles.input}
         returnKeyType={onSubmit ? 'go' : 'done'}

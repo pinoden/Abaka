@@ -558,6 +558,7 @@ RU = {
         "вошёл с PIN-кодом: онлайн под этим именем может играть только он сам.",
     "Nobody yet. Add yourself below.": "Пока никого. Добавьте себя ниже.",
     "You are **{name}** in this club, on this browser.": "В этом клубе вы — **{name}** (в этом браузере).",
+    "You are **{name}** in this club, on this phone.": "В этом клубе вы — **{name}** (на этом телефоне).",
     "Sign out": "Выйти",
     "This is me": "Это я",
     "Pick your name or type a new one, and a PIN of 4 to 8 digits. The first time, the PIN you type becomes "

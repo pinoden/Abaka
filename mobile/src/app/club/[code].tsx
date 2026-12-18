@@ -11,7 +11,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { ClubTable, LatestGames, PlayerChips } from '@/components/Club';
 import { LanguageSwitch } from '@/components/LanguageSwitch';
-import { BackLink, Button, Card, Choice, colors, Field, Muted, Notice, Screen, Title } from '@/components/ui';
+import { BackLink, Button, Card, Choice, colors, Field, Muted, Notice, Rich, Screen, Title } from '@/components/ui';
 import type { ApiError, Club } from '@/lib/api';
 import { useApp } from '@/lib/app';
 import { inBoxes, memberKey, togglePlayer } from '@/lib/clubs';
@@ -70,8 +70,9 @@ export default function ClubScreen() {
           <Muted>{t('Games started here count for the table.')}</Muted>
         </Card>
         <ClubTable members={club.members} />
+        {club.roster ? <ClubMembers club={club} onClub={setClub} onError={setError} /> : null}
         <LatestGames games={club.games} />
-        <NewClubGame club={club} onError={setError} />
+        <NewClubGame key={club.me ?? ''} club={club} onError={setError} />
         <ShareClub code={club.code} />
       </>
     );
@@ -96,7 +97,7 @@ function NewClubGame({ club, onError }: { club: Club; onError: (error: string | 
   const [mode, setMode] = useState<'local' | 'online'>('local');
   const [count, setCount] = useState(2);
   const [boxes, setBoxes] = useState(['', '', '', '', '']);
-  const [myName, setMyName] = useState('');
+  const [myName, setMyName] = useState(club.me ?? ''); // a signed-in member plays as themselves
   const [capacity, setCapacity] = useState(2);
   const [busy, setBusy] = useState(false);
   const nameLength = info?.limits.name ?? 20;
@@ -158,6 +159,98 @@ function NewClubGame({ club, onError }: { club: Club; onError: (error: string | 
   );
 }
 
+/**
+ * The club's members (Backlog item 46), as on the web: who is in it, signing in on this phone
+ * with a name and a PIN, adding a name, and a signed-in member clearing a forgotten PIN or
+ * removing a name added by mistake. A member with a PIN plays the club's online games only
+ * from a device signed in as them; the server checks it.
+ */
+function ClubMembers({ club, onClub, onError }: {
+  club: Club;
+  onClub: (club: Club) => void;
+  onError: (error: string | null) => void;
+}) {
+  const { t, connection, info } = useApp();
+  const [name, setName] = useState('');
+  const [pin, setPin] = useState('');
+  const [added, setAdded] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const roster = club.roster ?? [];
+  const me = club.me ?? null;
+  const nameLength = info?.limits.name ?? 20;
+
+  const change = async (op: string, fields: Record<string, unknown>, after?: () => void) => {
+    setBusy(true);
+    onError(null);
+    try {
+      const { club: now } = await connection.request<{ club: Club }>(op, { ...fields, club: club.code });
+      onClub(now);
+      after?.();
+    } catch (e) {
+      onError(errorText(e, t)); // for example "That is not this member's PIN."
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card testID="club-members">
+      <Title>{t('Members')}</Title>
+      <Muted>🔒 {t('signed in with a PIN: only they can play under that name online.')}</Muted>
+      {roster.length ? roster.map((m) => (
+        <View key={m.name} testID="club-member" style={styles.member}>
+          <Text style={styles.memberName} numberOfLines={1}>{m.name}</Text>
+          <Text style={styles.memberState}>{m.pin ? '🔒' : t('not signed in yet')}</Text>
+        </View>
+      )) : <Muted>{t('Nobody yet. Add yourself below.')}</Muted>}
+      {me ? (
+        <>
+          <View testID="club-me"><Rich text={t('You are **{name}** in this club, on this phone.', { name: me })} /></View>
+          <Button testID="club-sign-out" kind="secondary" label={t('Sign out')} disabled={busy}
+                  onPress={() => change('club_sign_out', {})} />
+        </>
+      ) : (
+        <>
+          <Text style={styles.label}>{t('This is me')}</Text>
+          <Muted>{t('Pick your name or type a new one, and a PIN of 4 to 8 digits. The first time, the PIN you type becomes yours; on another device, type the same PIN.')}</Muted>
+          <PlayerChips testID="club-member-pick" names={roster.map((m) => m.name)} hint={t('Pick a player or type a new name')}
+                       on={(n) => memberKey(n) === memberKey(name)} onPick={setName} />
+          <Field testID="club-me-name" label={t('Your name')} value={name} onChange={setName}
+                 maxLength={nameLength} placeholder={t('Name')} />
+          <Field testID="club-pin" label={t('PIN')} value={pin} onChange={setPin} maxLength={8} pin
+                 onSubmit={() => { if (!busy) change('club_sign_in', { name, pin: pin.trim() }, () => setPin('')); }} />
+          <Button testID="club-sign-in" label={t('Sign in')} disabled={busy || !name.trim() || !pin.trim()}
+                  onPress={() => change('club_sign_in', { name, pin: pin.trim() }, () => setPin(''))} />
+        </>
+      )}
+      <Button testID="club-change-list" kind="secondary" label={t('Change the list')}
+              onPress={() => setChanging(!changing)} />
+      {changing ? (
+        <>
+          <Field testID="club-add-name" label={t('Add a member')} value={added} onChange={setAdded}
+                 maxLength={nameLength} placeholder={t('Name')}
+                 onSubmit={() => { if (!busy && added.trim()) change('club_add_member', { name: added }, () => setAdded('')); }} />
+          <Button testID="club-add" kind="secondary" label={t('Add')} disabled={busy || !added.trim()}
+                  onPress={() => change('club_add_member', { name: added }, () => setAdded(''))} />
+          {me && roster.length ? (
+            <>
+              <Muted>{t('A member forgot their PIN, or a name was added by mistake:')}</Muted>
+              <PlayerChips testID="club-manage-pick" names={roster.map((m) => m.name)} hint={t('Pick a member')}
+                           on={(n) => n === picked} onPick={(n) => setPicked(n === picked ? null : n)} />
+              <Button testID="club-reset-pin" kind="secondary" label={t('Clear the PIN')} disabled={busy || !picked}
+                      onPress={() => change('club_reset_pin', { name: picked }, () => setPicked(null))} />
+              <Button testID="club-remove" kind="secondary" label={t('Remove')} disabled={busy || !picked}
+                      onPress={() => change('club_remove_member', { name: picked }, () => setPicked(null))} />
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
 function ShareClub({ code }: { code: string }) {
   const { t } = useApp();
   const share = async () => {
@@ -181,5 +274,8 @@ const styles = StyleSheet.create({
   barTitle: { flex: 1, fontSize: 15, color: colors.muted, textAlign: 'center' },
   clubName: { fontSize: 22, fontWeight: '800', color: colors.text },
   label: { fontSize: 14, color: colors.muted },
+  member: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 28 },
+  memberName: { flex: 1, fontSize: 16, fontWeight: '600', color: colors.text },
+  memberState: { fontSize: 14, color: colors.muted },
   code: { fontSize: 30, fontWeight: '800', letterSpacing: 5, color: colors.text, textAlign: 'center' },
 });
