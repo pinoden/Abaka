@@ -19,7 +19,11 @@ export type SavedClub = { code: string; name: string };
  * `over`: the game had ended when the device last saw it (the home page lists the others).
  * `key`: the game's secret key, without which its code opens nothing (Backlog item 31).
  */
-export type SavedGame = { code: string; key?: string; local: boolean; names: string[]; at: number; over?: boolean };
+export type SavedGame = {
+  code: string; key?: string; local: boolean; names: string[]; at: number; over?: boolean;
+  /** The club the game counts for (its code), if any: "Continue a game" lists a club's games under its name. */
+  club?: string | null;
+};
 
 // Changes to the list of games happen one after another: each reads the list and writes
 // it back, and two at once would lose one of them.
@@ -105,13 +109,16 @@ export function saveGame(game: Omit<SavedGame, 'at'>, token: string): Promise<vo
 }
 
 /** Bring up to date what the device remembers about a game: its players, whether it is over. */
-export function updateGame(code: string, now: Pick<SavedGame, 'names' | 'over'>): Promise<void> {
+export function updateGame(code: string, now: Pick<SavedGame, 'names' | 'over'> & { club?: string | null }): Promise<void> {
   return inTurn(async () => {
     const games = await savedGames();
     const game = games.find((g) => g.code === code);
-    if (!game || (game.over === now.over && game.names.join('\n') === now.names.join('\n'))) return;
+    const club = now.club === undefined ? game?.club : now.club; // a game saved before kept no club: learnt here
+    if (!game || (game.over === now.over && game.names.join('\n') === now.names.join('\n')
+                  && (game.club ?? null) === (club ?? null))) return;
     game.names = now.names;
     game.over = now.over;
+    game.club = club ?? null;
     await write('abaka.games', JSON.stringify(games));
   });
 }

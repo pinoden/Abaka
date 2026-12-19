@@ -75,7 +75,8 @@ export default function GameScreen() {
 
   /** A seat taken (join, rejoin, resume): keep its token and the game's key, and watch the game with them. */
   const keepSeat = useCallback(async (seat: Seat) => {
-    await saveGame({ code: seat.code, key: seat.state.key, local: seat.state.local, names: seat.state.names },
+    await saveGame({ code: seat.code, key: seat.state.key, local: seat.state.local, names: seat.state.names,
+    club: seat.state.club ?? null },
                    seat.token);
     setState(seat.state);
     setKey(seat.state.key);

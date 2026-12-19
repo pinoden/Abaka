@@ -102,3 +102,21 @@ export function togglePlayer(boxes: string[], name: string): string[] {
   const free = boxes.findIndex((box) => !box.trim());
   return free < 0 ? boxes : boxes.map((box, i) => (i === free ? name : box));
 }
+
+/**
+ * "Continue a game", grouped as on the web (abaka_ui._render_my_games): the games without a
+ * club first, then each club's games under its name, in the order the games came. `names`:
+ * the clubs this device knows (code -> name); a club it does not know is named by its code.
+ */
+export function groupGames<T extends { club?: string | null }>(
+  games: T[], names: Record<string, string>,
+): { club: string | null; name: string | null; games: T[] }[] {
+  const groups: { club: string | null; name: string | null; games: T[] }[] = [];
+  for (const game of [...games.filter((g) => !g.club), ...games.filter((g) => g.club)]) {
+    const club = game.club || null;
+    let group = groups.find((g) => g.club === club);
+    if (!group) groups.push(group = { club, name: club ? names[club] ?? club : null, games: [] });
+    group.games.push(game);
+  }
+  return groups;
+}
