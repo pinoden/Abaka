@@ -430,16 +430,23 @@ function Invite({ state, code, gameKey, busy, takeSeat, keepSeat, lost }: {
   const join = state.can.includes('join');
   const rejoin = state.can.includes('rejoin');
   const club = state.club;
+  const seated = state.names.join('\n'); // who is at the table (a string: asked again only when it changes)
 
   useEffect(() => {
     if (!club || !join) return;
     let asked = true;
     connection.request<{ club: Club }>('club', { club, games: 0 }).then(
-      (answer) => { if (asked) setMembers(answer.club.names); },
+      (answer) => {
+        if (!asked) return;
+        setMembers(answer.club.names);
+        // A member signed in on this phone joins as themselves, as a new club game fills it in.
+        const me = answer.club.me;
+        if (me && !seated.split('\n').some((n) => memberKey(n) === memberKey(me))) setName((typed) => typed || me);
+      },
       () => { /* no list to pick from: the name can still be typed */ },
     );
     return () => { asked = false; };
-  }, [club, join, connection]);
+  }, [club, join, connection, seated]);
   if (asking) {
     return (
       <Card testID="asking">
