@@ -707,6 +707,13 @@ def check_clubs(browser, url: str, server: str, games: List[str]) -> str:
         offered.first.click()
         bob.id("join").click()
         ann.see(ann.id("starting-throw"), "the club game starting on Ann's phone")
+        # On Ann's home page the game is listed under the club's name (as on the website).
+        ann.id("home").filter(visible=True).click()
+        group = ann.see(ann.id(f"my-games-club-{club}"), "the club's games under 'Continue a game'")
+        if "Test Club" not in group.inner_text() or not group.locator(f'[data-testid="continue-{games[-1]}"]').count():
+            raise Problem(f"clubs: the club's group lists {group.inner_text()!r}")
+        ann.id(f"continue-{games[-1]}").click()
+        ann.see(ann.id("starting-throw"), "the club game again, from the home page")
 
         # The website shows the same club, with the same table.
         web = website_check.Screen(browser, f"{server.rstrip('/')}/?club={club}&lang=en", website_check.PHONE,

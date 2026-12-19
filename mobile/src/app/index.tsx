@@ -11,6 +11,7 @@ import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { Button, Card, Choice, colors, Field, Muted, Notice, Screen, Title } from '@/components/ui';
 import { type Club, gamesToContinue } from '@/lib/api';
 import { useApp } from '@/lib/app';
+import { groupGames } from '@/lib/clubs';
 import { fullCode, splitCode } from '@/lib/codes';
 import { errorText } from '@/lib/errors';
 import { startGame } from '@/lib/start';
@@ -47,6 +48,7 @@ export default function Home() {
   const [found, setFound] = useState({ name: '', member: '', pin: '' });
   const [findError, setFindError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const clubNames = Object.fromEntries(clubs.map((c) => [c.code, c.name]));
   const nameLength = info?.limits.name ?? 20;
 
   useFocusEffect(useCallback(() => {
@@ -70,10 +72,10 @@ export default function Home() {
         const game = saved.find((g) => g.code === code);
         if (game) await updateGame(code, { names: game.names, over: true });
       }
-      for (const state of now.open) await updateGame(state.code, { names: state.names, over: false });
+      for (const state of now.open) await updateGame(state.code, { names: state.names, over: false, club: state.club ?? null });
       if (shown) {
         setGames(now.open.map((state) => ({ code: state.code, key: state.key, local: state.local, names: state.names,
-                                            at: 0 })));
+                                            at: 0, club: state.club ?? null })));
       }
     })();
     return () => { shown = false; };
@@ -186,7 +188,14 @@ export default function Home() {
         <Card testID="card-my-games">
           <Title>{t('Continue a game')}</Title>
           <Muted>{t('Your games are saved after every move.')}</Muted>
-          {games.map((game) => (deleting === game.code ? (
+          {groupGames(games, clubNames).map((group, _i, groups) => (
+            <View key={group.club ?? ''} testID={group.club ? `my-games-club-${group.club}` : 'my-games-plain'} style={styles.group}>
+              {groups.some((g) => g.club) ? (
+                <Text style={styles.groupTitle}>
+                  {group.name !== null ? `🏆 ${t('Club: {name}', { name: group.name })}` : t('Without a club')}
+                </Text>
+              ) : null}
+              {group.games.map((game) => (deleting === game.code ? (
             <View key={game.code} testID="delete-game" style={styles.deleting}>
               <Notice tone="info" text={game.local
                 ? t('Delete game {code} ({names})? It cannot be brought back.', { code: game.code, names: game.names.join(', ') })
@@ -223,6 +232,8 @@ export default function Home() {
               </Pressable>
             </View>
           )))}
+            </View>
+          ))}
         </Card>
       ) : null}
 
@@ -351,6 +362,8 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  group: { gap: 8 },
+  groupTitle: { fontSize: 14, fontWeight: '700', color: colors.muted, marginTop: 4 },
   deleting: { gap: 8 },
   bin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   binText: { fontSize: 20 },

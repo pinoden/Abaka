@@ -12,7 +12,7 @@ import { describe, test } from 'node:test';
 
 import type { ClubMember } from '../src/lib/api.ts';
 import {
-  changeText, gameLine, inBoxes, memberKey, offered, resultRows, roundHalfEven, tableRows, togglePlayer,
+  changeText, gameLine, groupGames, inBoxes, memberKey, offered, resultRows, roundHalfEven, tableRows, togglePlayer,
 } from '../src/lib/clubs.ts';
 
 function member(name: string, more: Partial<ClubMember> = {}): ClubMember {
@@ -87,5 +87,24 @@ describe('clubs on the screen', () => {
     assert.deepEqual(togglePlayer(boxes, 'Eve'), boxes); // every box is full: nothing changes
     assert.deepEqual(togglePlayer(['Ann typed', ''], 'Bob'), ['Ann typed', 'Bob']); // a typed name stays
     assert.ok(!inBoxes(['', ''], ''));
+  });
+});
+
+describe('saved games grouped by club', () => {
+  test('the games without a club first, then each club under its name, in their order', () => {
+    const games = [
+      { code: 'AAAAA', club: 'CLUB01' }, { code: 'BBBBB', club: null }, { code: 'CCCCC', club: 'CLUB02' },
+      { code: 'DDDDD' }, { code: 'EEEEE', club: 'CLUB01' },
+    ];
+    const groups = groupGames(games, { CLUB01: 'Friday dice' });
+    assert.deepEqual(groups.map((g) => [g.club, g.name, g.games.map((game) => game.code)]), [
+      [null, null, ['BBBBB', 'DDDDD']],
+      ['CLUB01', 'Friday dice', ['AAAAA', 'EEEEE']],
+      ['CLUB02', 'CLUB02', ['CCCCC']], // a club this device does not know: its code
+    ]);
+  });
+
+  test('no games, no groups', () => {
+    assert.deepEqual(groupGames([], {}), []);
   });
 });
