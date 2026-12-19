@@ -25,7 +25,8 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-localization"
+      "expo-localization",
+      "expo-status-bar"
     ],
     "scheme": "abaka",
     "experiments": {

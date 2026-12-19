@@ -2108,7 +2108,21 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       invite of a club game now fills in the name of the member signed in on
       the phone, as the club's own "New club game" does.
 
-## Status (2026-12-18, PR #101)
+## Status (2026-12-18, PR #102)
+
+- **Expo 58.1 for the phone app:** PR #102. `npx expo install --fix`: expo
+  58.0.26 → 58.1.4, expo-router 58.1.1, React Native 0.88.2,
+  react-native-screens 4.31, expo-secure-store and expo-status-bar patches; the
+  status bar's config plugin added to `app.json`. Still SDK 58, so Expo Go and
+  the app's code are unchanged (left from PR #84's `expo-doctor` note).
+  - Checked: `expo-doctor` 20 of 20; typecheck, lint, the app's 54 tests, all
+    ten browser flows; on Android's emulator a game on one device (starting
+    throws, a roll, a die rolled again) and home.
+  - `npm audit`: 4 advisories, down from 5 on `main`. All in Expo's build tools
+    (`@expo/fingerprint`'s minimatch, and cross-spawn's, which is Windows-only),
+    not in what runs on a phone; their fix is a breaking downgrade of `expo`.
+
+## Earlier status (2026-12-18, PR #101)
 
 - **The new club and saved-game screens on Android's emulator (Backlog item 49):** PR #101.
   - Expo Go on the Pixel 7 (Android 16) at 360 wide, in Russian, against
@@ -2662,7 +2676,7 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
     the status bar needed nothing: dark marks on the app's light page, seen
     on the emulator in PR #67.
   - `expo-doctor` now reports that Expo has newer releases (58.1; the app is
-    on 58.0.26). Left for a pull request of its own.
+    on 58.0.26). Left for a pull request of its own. (Done in PR #102.)
 
 ## Earlier status (2026-11-27)
 
