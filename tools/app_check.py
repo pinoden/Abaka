@@ -701,6 +701,8 @@ def check_clubs(browser, url: str, server: str, games: List[str]) -> str:
         bob.until(lambda: offered.count() == 1, "the club's players not at the table")
         if offered.first.inner_text().strip() != NAMES[1]:
             raise Problem(f"clubs: the invite offers {offered.first.inner_text()!r}, not {NAMES[1]!r}")
+        # Bob is signed in to the club on this phone: the invite fills in his name.
+        bob.until(lambda: bob.id("join-name").input_value() == NAMES[1], "Bob's own name filled in on the invite")
         bob.id("join-name").fill(" test ANN")  # a player already at the table, spelled otherwise
         bob.id("join").click()
         bob.see(bob.page.get_by_role("alert").filter(has_text="своё имя"), "the refusal of a player at the table twice")

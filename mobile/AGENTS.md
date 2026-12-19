@@ -128,6 +128,9 @@ $ADB shell svc wifi disable; $ADB shell svc data disable      # no network (enab
   project opened by hand (`adb shell am start -d exp://...`) shows it, over the top right
   of the screen; add `?__expo_disable_fab=1` to the address.
 - Changing the density restarts the app.
+- After Metro restarts, Expo Go may keep its cached copy of the app (a reload does not fetch
+  the new one). `adb shell pm clear host.exp.exponent` and opening the project again does;
+  it also wipes the app's storage, as on a new phone.
 - The phone has the Mac's keyboard, so Android hides its own unless
   `adb shell settings put secure show_ime_with_hard_keyboard 1` (already set here).
 
