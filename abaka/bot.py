@@ -534,12 +534,30 @@ def next_step(engine, level: str = DEFAULT_LEVEL, rng: Optional[random.Random] =
         return ("roll",)
     skill = SKILL[clean_level(level)]
     board = _Board(g, g.current, skill["foresight"])
+    first = _first_roll_kept(g, board)
+    if first is not None:
+        return ("score", first.category, first.slot)
     if g.rolls_left > 0:
         roll = choose_keep(g, board, skill["deep"], skill["noise"], rng)
         if roll:
             return ("reroll", roll)
     move = choose_move(g, board, skill["noise"], rng)
     return ("cross" if move.cross else "score", move.category, move.slot)
+
+
+# What a first roll keeps when its row has room (a tester: rolling a large straight or a full
+# house of the first roll again "is madness"; 800 games scored the same either way).
+KEPT_FIRST = (Category.SMALL_STRAIGHT, Category.LARGE_STRAIGHT, Category.FULL, Category.KARE, Category.ABAKA)
+
+
+def _first_roll_kept(g, board: _Board):
+    """On an untouched first roll that makes a straight, a full house, four of a kind or Abaka
+    with room in its row, the move that writes it (the best of them, as the computer values
+    them); otherwise None."""
+    if not (g.first_roll and g.rolls_left == 2):
+        return None
+    kept = [m for m in score_options(g) if m.category in KEPT_FIRST and not m.cross]
+    return max(kept, key=lambda m: _scored(board, g, m)) if kept else None
 
 
 def computer_names(names: List[str], computers: Sequence[int]) -> List[str]:

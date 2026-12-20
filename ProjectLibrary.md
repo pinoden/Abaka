@@ -946,7 +946,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Item 48 (2026-12-18, the computer wrote an Abaka in School) is in PR #97. Item 49 (2026-12-18, a club's members and finding a club in the phone app) is in PR #98, PR #99, PR #100 and PR #101. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Item 48 (2026-12-18, the computer wrote an Abaka in School) is in PR #97. Item 49 (2026-12-18, a club's members and finding a club in the phone app) is in PR #98, PR #99, PR #100 and PR #101. Item 50 (2026-12-20, the computer rolled good first rolls again) is in PR #103. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -2108,7 +2108,49 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       invite of a club game now fills in the name of the member signed in on
       the phone, as the club's own "New club game" does.
 
-## Status (2026-12-18, PR #102)
+50. **The computer rolled a good first roll again.** Done in PR #103.
+    > (the tester, through the owner, of the Hard computer) "1. Выкидывает малый
+    > стрит с первого раза и продолжает кидать. Один раз в школу в итоге записал,
+    > второй вообще - сумму с третьего раза, 15. 2. Выкидывает фулл 56 и
+    > продолжает кидать. Дурдом. 3. Записывает сумму 34 в третий столбец в начале
+    > игры, когда премии уже нет. 4. Выкидывает фулл 34, имея 57 уже, но
+    > продолжает кидать и записывает в школу. … А пер явно упал, я выиграл 5 игр
+    > подряд на уровне сложный. 5. … выпадает у него 2 пятерки, 2 шестёрки, школа
+    > на 6 и тройки заполнены, по пятеркам в школе висит премия, но он кидает
+    > шестёрки и записывает пару"
+    - Every level now writes a straight, a full house, four of a kind or Abaka
+      thrown on the first roll at once, while its row has room (the best of
+      them, if the roll makes several). Before, Hard rolled about 1 in 6 such
+      rolls again, chasing School, and often ended with less.
+    - 800 games of the computer that keeps them against the one that did not:
+      the same score (+9 a game, within ±23). Hard against the careful player:
+      1023 a game, 90% won (88% before); Medium wins 26% against Hard (24%).
+    - Not a drop in strength: the code before this week's School change (PR #95)
+      rolled them again just as often and scored the same, about 1000 a game.
+    - Cases 3 and 5 are left as they are: writing a good Sum in a row whose bonus
+      is gone, and a Pair instead of chasing School 5, are choices the computer's
+      valuation makes on purpose; nothing measured says they lose points.
+
+## Status (2026-12-20, PR #103)
+
+- **The computer writes a good first roll at once (Backlog item 50):** PR #103.
+  - `bot._first_roll_kept`, asked first in `next_step` at every level.
+  - Measured on `main` first, 120 Hard games against itself: of 1,101 first
+    rolls that made a straight, a full house, four of a kind or Abaka with room,
+    176 were rolled again (16%), mostly ending in School; the code before PR #95,
+    18%. With the change, none.
+  - Checked: a new test (every level, each kind of roll; not after a reroll),
+    which failed without the change (an empty board's first-roll small straight
+    was rolled again, four dice); the levels' strength tests; every Python test
+    on 3.13 (487; 9 skipped, no Postgres running); `ruff check`.
+  - The load-test row is flagged (35% CPU, 7.8 ms median poll, against 15% and
+    3.4 ms). `main` measured right after gave the same (8.1 ms, 3.7 ms of CPU a
+    poll), so it is the machine that day; earlier rows in December were 29-36%.
+    Polls never run the computer's code.
+  - The scratch Python 3.13 had lost files to macOS's cleanup again; rebuilt
+    (Notes for this machine).
+
+## Earlier status (2026-12-18, PR #102)
 
 - **Expo 58.1 for the phone app:** PR #102. `npx expo install --fix`: expo
   58.0.26 → 58.1.4, expo-router 58.1.1, React Native 0.88.2,
@@ -3957,6 +3999,20 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-20: the computer writes a good first roll at once (Claude Code, PR #103)**
+
+- The tester saw the Hard computer roll a first-roll small straight and full house
+  again, and end with School or a Sum of 15. Its valuation rolls again when the
+  expected worth of chasing (often School) beats the doubled points now, which a
+  person reads as throwing a good roll away.
+- A rule, as for Abaka (PR #97): measured, it costs nothing, and it is what
+  players expect. Retuning the valuation would change every other decision too.
+- Only an untouched first roll: the doubling is what makes it worth keeping. After
+  a reroll the computer thinks as before.
+- "The level dropped" was checked against the code before this week's changes:
+  the same scores. Five wins in a row is within reach of a strong player (Hard
+  wins about 9 in 10 against a player of simple habits, not against a good one).
 
 **2026-12-18: deleting games and a club's waiting games in the app (Claude Code, PR #99)**
 
