@@ -271,6 +271,24 @@ class TestLevels(unittest.TestCase):
                 bot.apply_step(engine, step)
         self.assertEqual(missed, [])
 
+    def test_a_good_first_roll_is_written_at_once(self):
+        # The tester: the computer rolled a first-roll small straight or full house again.
+        hands = {Category.SMALL_STRAIGHT: ([1, 2, 3, 4], 5), Category.LARGE_STRAIGHT: ([2, 3, 4, 5], 6),
+                 Category.FULL: ([5, 5, 6, 6], 6), Category.KARE: ([3, 3, 3, 3], 2)}
+        for level in bot.LEVELS:
+            for category, (values, joker) in hands.items():
+                engine = GameEngine(["A", "B"])
+                engine.start_turn()
+                set_dice(engine, values, joker)
+                step = bot.next_step(engine, level, random.Random(1))
+                self.assertEqual(step[:2], ("score", category), (level, category))
+        # Not once the dice were rolled again, nor with the row full: then it thinks as before.
+        engine = GameEngine(["A", "B"])
+        engine.start_turn()
+        set_dice(engine, [1, 2, 3, 4], 5)
+        engine.rolls_left, engine.first_roll = 1, False
+        self.assertIsNone(bot._first_roll_kept(engine, bot._Board(engine, 0)))
+
     def test_names_of_the_levels(self):
         set_language("en")
         self.assertEqual([bot.level_name(level) for level in bot.LEVELS], ["Easy", "Medium", "Hard"])
