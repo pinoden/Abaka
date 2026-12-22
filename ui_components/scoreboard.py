@@ -42,11 +42,13 @@ def _diff_cell(value) -> str:
     return '<td class="ab-gap"></td><td class="ab-diff">0</td>'
 
 
-def _bonus_cell(value, classes: str, crossed_tail: str) -> str:
+def _bonus_cell(value, classes: str, crossed_tail: str, void: bool = False) -> str:
     if value is None:
         return f'<td class="{classes} ab-none">{EMPTY}</td>'
     if value == "X":
         return f'<td class="{classes}{crossed_tail}'
+    if void:  # a negative School balance: written, but not counted
+        return f'<td class="{classes} ab-void" title="{t("Not counted: the School balance is below zero")}">{value}</td>'
     return f'<td class="{classes} ab-bval">{value}</td>'
 
 
@@ -133,7 +135,7 @@ def build_scoreboard_html(engine: GameEngine, me: Optional[int] = None, target: 
                     # The picked move pays from the balance: preview the crossed-out bonus.
                     h.append(f'<td class="ab-bonus{acts[i]} ab-target" title="{lose_row_tip}">{CROSS}</td>')
                 else:
-                    h.append(_bonus_cell(cells[3], "ab-bonus" + acts[i], bonus_x))
+                    h.append(_bonus_cell(cells[3], "ab-bonus" + acts[i], bonus_x, p.bonuses_void))
             if diffs:
                 h.append(_diff_cell(diffs["rows"].get(cat.name)))
             h.append("</tr>")
@@ -150,8 +152,10 @@ def build_scoreboard_html(engine: GameEngine, me: Optional[int] = None, target: 
                 # The picked move crosses out a combination in this column: preview the crossed-out bonus.
                 h.append(f'<td class="{plain[i]} ab-target" title="{lose_column_tip}">{CROSS}</td>')
             else:
-                h.append(_bonus_cell(value, plain[i], bonus_x))
-        h.append(f'<td class="ab-bonus{acts[i]}"></td>')
+                h.append(_bonus_cell(value, plain[i], bonus_x, p.bonuses_void))
+        tip = escape(t("Bonus for bonus: all three column bonuses, or all nine combination bonuses"))
+        cell = _bonus_cell(p.super_bonus, "ab-bonus" + acts[i], bonus_x, p.bonuses_void)
+        h.append(cell if "title=" in cell else cell.replace('">', f'" title="{tip}">', 1))
     if diffs:
         h.append(_diff_cell(diffs["columns"] if any(v is not None for p in players for v in p.column_bonus)
                             else None))

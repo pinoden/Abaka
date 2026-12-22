@@ -80,7 +80,7 @@ export function Board({ game, you, target, differences }: {
         })}
         {aimed && aimed.row === row && aimed.bonus_lost
           ? <Text style={[styles.bonus, bonusW, styles.target]}>✕</Text>
-          : <BonusText value={p.rows[row][3]} width={bw} />}
+          : <BonusText value={p.rows[row][3]} width={bw} voided={p.school_balance < 0} />}
       </View>
     );
     return (
@@ -108,8 +108,8 @@ export function Board({ game, you, target, differences }: {
           {p.column_bonus.map((value, column) =>
             aimed && aimed.column_bonus_lost && aimed.slot === column
               ? <Text key={column} style={[styles.cell, cellW, styles.target]}>✕</Text>
-              : <BonusText key={column} value={value} width={cw} narrow />)}
-          <View style={bonusW} />
+              : <BonusText key={column} value={value} width={cw} voided={p.school_balance < 0} narrow />)}
+          <BonusText value={p.super_bonus} width={bw} voided={p.school_balance < 0} />
         </View>
         <Text style={[styles.cell, styles.total, { width: 3 * cw + bw }]}>{p.total}</Text>
       </View>
@@ -165,11 +165,12 @@ function CellText({ value, school, last, width }: { value: Cell; school: boolean
   return <Text numberOfLines={1} style={[styles.cell, { width }, style, last && styles.last]}>{text}</Text>;
 }
 
-function BonusText({ value, width, narrow }: { value: Cell; width: number; narrow?: boolean }) {
+function BonusText({ value, width, narrow, voided }: { value: Cell; width: number; narrow?: boolean; voided?: boolean }) {
   const style = [narrow ? styles.cell : styles.bonus, { width }];
   if (value === null) return <Text style={style} />;
   if (value === 'X') return <Text style={[style, styles.crossed]}>✕</Text>;
-  return <Text style={[style, styles.bonusValue]}>{value}</Text>;
+  // A negative School balance: written, but not counted.
+  return <Text style={[style, styles.bonusValue, voided && styles.voided]}>{value}</Text>;
 }
 
 /** "Last move: Bob scored 23 in Full house", as under the web's board. */
@@ -237,6 +238,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   bonusValue: { color: colors.gold, fontWeight: '700' },
+  voided: { textDecorationLine: 'line-through', opacity: 0.55 },
   sub: { height: SUB_H, lineHeight: SUB_H, fontSize: 11, color: colors.faint, backgroundColor: 'transparent' },
   done: { color: colors.green, fontWeight: '700' },
   crossed: { color: colors.faint },

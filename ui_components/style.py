@@ -223,6 +223,7 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 .ab-board .ab-bonus.ab-active { background: #ECE9FA; }
 .ab-board .ab-num { font-weight: 600; }
 .ab-board .ab-neg { color: #CF2F36; font-weight: 600; }
+.ab-board .ab-void { text-decoration: line-through; color: #666C88; }
 .ab-board .ab-x { color: #E5484D; opacity: .7; font-weight: 700; }
 .ab-board .ab-ok { color: #30A46C; font-weight: 700; }
 .ab-board .ab-none { color: #CBCFDA; }

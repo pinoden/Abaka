@@ -39,11 +39,11 @@ stats = {"games": 0, "moves": 0, "crosses": 0, "school_paid": 0, "school_bonus_w
 
 
 def expected_score(p):
-    total = sum(v for slots in p.table.values() for v in slots if isinstance(v, int))
-    total += sum(v for v in p.column_bonus if isinstance(v, int))
-    if p.school_balance < 0:
-        total += p.school_balance * 100
-    return total
+    negative = p.school_balance < 0  # takes every bonus away and costs 100 a point
+    total = sum(v for slots in p.table.values() for v in (slots[:3] if negative else slots) if isinstance(v, int))
+    if negative:
+        return total + p.school_balance * 100
+    return total + sum(v for v in p.column_bonus + [p.super_bonus] if isinstance(v, int))
 
 
 def pick_move(engine, policy, rng):

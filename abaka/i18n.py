@@ -239,6 +239,9 @@ RU = {
     "✕ — the bonus is crossed out, but whoever completes the column first still closes it for the others.":
         "✕ — бонус зачёркнут, но кто первым заполнит столбец, закрывает его для остальных.",
     "Bonuses!": "Бонусы!",
+    "bonus for bonus +{points}": "бонус за бонусы +{points}",
+    "Bonus for bonus: all three column bonuses, or all nine combination bonuses":
+        "Бонус за бонусы: все три бонуса столбцов или все девять бонусов комбинаций",
     "{row} row +{points}": "строка «{row}» +{points}",
     "column {n} +{points}": "столбец {n} +{points}",
     "Chat": "Чат",
@@ -494,7 +497,10 @@ RU = {
     "Write {name} (pay {n} from balance)": "Записать «{name}» (−{n} из баланса)",
     "Write {name} (pay {n} from balance, lose the row bonus)":
         "Записать «{name}» (−{n} из баланса, бонус строки сгорает)",
+    "Write {name} (pay {n}, balance below zero: lose all bonuses)":
+        "Записать «{name}» (−{n}, баланс ниже нуля: сгорают все бонусы)",
     "Score {value} in {name}": "Записать {value} в «{name}»",
+    "Not counted: the School balance is below zero": "Не считается: баланс школы ниже нуля",
     # ----- scoreboard -----
     "School": "Школа",
     "Combinations": "Комбинации",

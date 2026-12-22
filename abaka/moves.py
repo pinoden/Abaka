@@ -71,13 +71,14 @@ class Move:
     def __init__(self, category: Category, slot: int, cross: bool,
                  value: object = None, balance_change: Optional[int] = None,
                  bonus_lost: bool = False, column_bonus_lost: bool = False,
-                 points: Optional[int] = None, bonus: int = 0) -> None:
+                 points: Optional[int] = None, bonus: int = 0, all_bonuses_lost: bool = False) -> None:
         self.category = category
         self.slot = slot                      # 0..2, the leftmost free cell of the row
         self.cross = cross
         self.value = value                    # what the cell would show (int or 'X')
         self.balance_change = balance_change  # school rows only
         self.bonus_lost = bonus_lost          # the move crosses out this row's (still open) bonus
+        self.all_bonuses_lost = all_bonuses_lost  # the balance goes below zero
         self.column_bonus_lost = column_bonus_lost  # ... and this column's (crossing out a combination)
         self.points = points                  # what the move adds to the player's total now (scoring only)
         self.bonus = bonus                    # row and column bonus points the move earns at once
@@ -116,6 +117,9 @@ class Move:
                 return t("Write {name} (exactly three)", name=self.name)
             if self.balance_change > 0:
                 return t("Write {name} (+{n} balance)", name=self.name, n=self.balance_change)
+            if self.all_bonuses_lost:
+                return t("Write {name} (pay {n}, balance below zero: lose all bonuses)",
+                         name=self.name, n=abs(self.balance_change))
             if self.bonus_lost:
                 return t("Write {name} (pay {n} from balance, lose the row bonus)",
                          name=self.name, n=abs(self.balance_change))
@@ -174,8 +178,14 @@ def score_options(engine) -> List[Move]:
         bonus_lost = is_school(category) and bonus_open and after.table[category][3] == "X"
         earned = [after.table[category][3] if bonus_open else None, after.column_bonus[slot] if column_open else None]
         bonus = sum(v for v in earned if isinstance(v, int) and not isinstance(v, bool))
+        if base.players[me].super_bonus is None and isinstance(after.super_bonus, int):
+            bonus += after.super_bonus
+        if after.bonuses_void:
+            bonus = 0
+        all_lost = after.bonuses_void and not base.players[me].bonuses_void
         options.append(Move(category, slot, False, after.table[category][slot], change, bonus_lost,
-                            points=after.calculate_score() - total_before, bonus=bonus))
+                            points=after.calculate_score() - total_before, bonus=bonus,
+                            all_bonuses_lost=all_lost))
     return options
 
 

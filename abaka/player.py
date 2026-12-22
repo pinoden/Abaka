@@ -1,3 +1,4 @@
+from .constants import COMBO_CATS
 from .models import Category, is_school
 
 class PlayerState:
@@ -46,15 +47,33 @@ class PlayerState:
                 return False
         return True
 
+    @property
+    def bonuses_void(self) -> bool:
+        """A negative School balance takes every bonus away (owner, 2026-12-22): the row and
+        column bonuses stay written and count again if the balance comes back to zero."""
+        return self.school_balance < 0
+
+    @property
+    def super_bonus(self):
+        """The bonus for bonus (the owner's rule, 2026-12-22), the 4th cell of the column bonus
+        line: all three column bonuses, or all nine combination rows' bonuses (School does not
+        count), earn the largest of them (of the larger set, with both). None while it can still
+        be earned, "X" once it cannot. Worked out from the board, so nothing more is saved."""
+        sets = [self.column_bonus, [self.table[c][3] for c in COMBO_CATS]]
+        earned = [max(values) for values in sets if all(isinstance(v, int) for v in values)]
+        if earned:
+            return max(earned)
+        return "X" if all("X" in values for values in sets) else None
+
     def calculate_score(self):
         total = 0
         # sum all numeric cells including row-bonus cells
         for _, slots in self.table.items():
-            for v in slots:
+            for v in slots[:3] if self.bonuses_void else slots:
                 if isinstance(v, int):
                     total += v
         # add column bonuses
-        for v in self.column_bonus:
+        for v in () if self.bonuses_void else self.column_bonus + [self.super_bonus]:
             if isinstance(v, int):
                 total += v
 
