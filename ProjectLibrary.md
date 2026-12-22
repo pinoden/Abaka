@@ -946,7 +946,7 @@ then. The default `starting_throw=False` exists for tests; `RoomStore` uses
 ## Backlog
 
 Item 11 (the scale-up plan) is in progress. Items 12–15 (2026-11-17) were
-merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Item 48 (2026-12-18, the computer wrote an Abaka in School) is in PR #97. Item 49 (2026-12-18, a club's members and finding a club in the phone app) is in PR #98, PR #99, PR #100 and PR #101. Item 50 (2026-12-20, the computer rolled good first rolls again) is in PR #103. Item 51 (2026-12-20, 10,000 simulated games and the computer's settings tested) is in PR #104. Requests 1-4 came from the
+merged in PR #37. Item 16 (2026-11-18) is in PR #39. Item 17 (2026-11-19) is in PR #45. Item 18 (2026-11-19) is in PR #48. Item 19 (2026-11-19) is in PR #49. Item 20 (2026-11-19) is in PR #50. Item 21 (2026-11-19) is in PR #51. Item 22 (2026-11-19) is in PR #52 and PR #53. Item 23 (2026-11-19) is in PR #55. Item 24 (2026-11-19) is in PR #56 and PR #57. Item 25 (2026-11-20, apps for Android and iOS) is in progress: steps A1 and A2 are in PR #58 and PR #59, where the app's code lives in PR #60, the app's technology and first screens in PR #61, its reactions, effects and chat in PR #64, its clubs in PR #65, and its rules screen in PR #66. Item 26 (2026-11-21, a full test round) is in PR #62 and PR #63. Item 27 (2026-11-21, a phone simulator on this Mac) is in PR #67. Item 28 (2026-11-21, the app's dice) is in PR #68. Item 29 (2026-11-23, a "Mr. Lucky" reaction) is in PR #69. Item 30 (2026-11-23, the races for the shared bonuses, from a tester) is in PR #70 and PR #71. Item 31 (2026-11-25, a game opens only with its key) is in PR #72. Item 32 (2026-11-26, a tester's second round) is in PR #73 and PR #74. Item 33 (2026-11-26, a computer player) is in PR #75. Item 34 (2026-11-27, the computer's three levels) is in PR #76. Item 35 (2026-11-27, the computer's dice stay on the table) is in PR #77. Item 36 (2026-11-27, a full test of the site) is in PR #79. Item 37 (2026-11-27, a seat belongs to its device) is in PR #82 and PR #83 (first in PR #80, reverted by PR #81). Item 38 (2026-11-28, the app measured as the site was, and a wide screen) is in PR #84. Item 39 (2026-11-28, live tests: the app against the app and against the website) is in PR #85. Item 40 (2026-11-29, dice from the operating system's random source) is in PR #86. Item 41 (2026-12-04, a full test of the website and the apps, and a review of the code) is in PR #87. Item 42 (2026-12-07, games to come back to later) is in PR #88. Item 43 (2026-12-07, a game moves between one device and online play) is in PR #89. Item 44 (2026-12-07, the text version removed, games kept 30 days) is in PR #90. Item 45 (2026-12-14, a tester's third round) is in PR #91 and PR #92. Item 46 (2026-12-14, a club's members) is in PR #93. Item 47 (2026-12-15, a tester's fourth round) is in PR #94, PR #95 and PR #96. Item 48 (2026-12-18, the computer wrote an Abaka in School) is in PR #97. Item 49 (2026-12-18, a club's members and finding a club in the phone app) is in PR #98, PR #99, PR #100 and PR #101. Item 50 (2026-12-20, the computer rolled good first rolls again) is in PR #103. Item 51 (2026-12-20, 10,000 simulated games and the computer's settings tested) is in PR #104. Item 52 (2026-12-22, a negative School takes all bonuses; the bonus for bonus) is in PR #105. Requests 1-4 came from the
 owner after deploying (2026-11-15) and were merged in PR #13; request 5
 (2026-11-16) was merged in PR #18 and went live with PR #19; request 6
 (2026-11-16, reversing request 3) was merged in PR #20; requests 7 and 8
@@ -2131,14 +2131,6 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       is gone, and a Pair instead of chasing School 5, are choices the computer's
       valuation makes on purpose; nothing measured says they lose points.
 
-## Status (2026-12-20, PR #104)
-
-- **10,000 simulated games and the computer's settings tested (Backlog item 51):** PR #104.
-  - 10,000 games of the levels (about 37 minutes on 7 cores), then 19,000 more of variants
-    of Hard against Hard, from scratch scripts (`tools/bot_match.py` plays the same
-    players, one process). Numbers in Backlog item 51.
-  - No code changed, so no load-test row.
-
 51. **10,000 simulated games, and the computer's settings tested.** Done in PR #104;
     no change to the computer.
     > "Make 10k simulation games and provide stats after that" … "Make conclusions based on
@@ -2167,6 +2159,50 @@ PR #22; request 10 (2026-11-16) was merged in PR #24.
       each, neither did, nor their combinations (-10 to +7, within ±7). The settings stay.
     - The tester's case 5 (two 5s and two 6s, School 6 and Trips full, School 5's bonus
       open), rebuilt: the computer keeps the 5s. The real board must have differed.
+
+52. **Below zero in School no bonus counts; the bonus for bonus.** Done in PR #105.
+    > "there's a rule I didn't know before, if a player ends up with the negative
+    > in school, he not only gets -100 for each negative point, but looses all the
+    > bonuses as well, including school, line and column and even "bonus for bonus
+    > which is super rare. Also, do we have bonus for bonus in our rule book
+    > anywhere? We should"
+    >
+    > "Bonus for bonus is what you get in column bonus line, cell 4: and you get it
+    > in one of the two scenarios: 1. You collected all 3 bonuses for the column
+    > 2. You collected all 9 bonuses for the lines (school doesn't count) Either
+    > way, you get max value"
+    - While a player's School balance is below zero, none of their row, column or
+      bonus-for-bonus points count. The cells keep their numbers, struck through,
+      and count again if the balance comes back to zero.
+    - The bonus for bonus is the 4th cell of the column bonus line: all three
+      column bonuses, or all nine combination rows' bonuses, earn the largest of
+      them. With both sets it is given once, the larger. It shows "✕" once
+      neither set can be completed.
+    - "Max value" is read as the largest of the bonuses in the set, as every
+      other bonus takes the best value it is made of. The owner was asked to
+      confirm.
+
+## Status (2026-12-22, PR #105)
+
+- **A negative School balance takes every bonus away; the bonus for bonus (Backlog item 52):** PR #105.
+  - Both are worked out from the board (`PlayerState.bonuses_void`,
+    `PlayerState.super_bonus`), so nothing new is saved and saved games follow the
+    rules at once.
+  - The website, the app, the move previews, the bonus sparkles, the row
+    differences, the computer and the API (`super_bonus`, a new field) follow.
+  - The rules text has both, in English and Russian.
+  - Checked: every Python test on 3.13 with Chromium (493; 9 skipped, no Postgres
+    running) and on 3.8; `ruff check`; 2,000 random games; the app's 54 tests,
+    typecheck, lint and all ten browser flows; the board of a saved game with a
+    negative School, in Chromium. Load-test row: no slowdown.
+
+## Earlier status (2026-12-20, PR #104)
+
+- **10,000 simulated games and the computer's settings tested (Backlog item 51):** PR #104.
+  - 10,000 games of the levels (about 37 minutes on 7 cores), then 19,000 more of variants
+    of Hard against Hard, from scratch scripts (`tools/bot_match.py` plays the same
+    players, one process). Numbers in Backlog item 51.
+  - No code changed, so no load-test row.
 
 ## Earlier status (2026-12-20, PR #103)
 
@@ -4036,6 +4072,21 @@ Other ideas, not planned:
 - a dark theme (the scoreboard CSS colours would need to follow the theme);
 
 ## Decision log
+
+**2026-12-22: a negative School takes all bonuses; the bonus for bonus (Claude Code, PR #105)**
+
+- Both rules are the owner's (Backlog item 52).
+- The loss applies to the running total, as the -100 a point already does, not
+  only at the end: the total shown is what the player would get if the game
+  stopped now. A balance back at zero gives the bonuses back.
+- The bonus cells are not crossed out: the balance can recover, and a cross
+  would be permanent. A shared bonus won by a player below zero stays closed
+  for the others.
+- The +20 and +50 inside a combination's score are part of the score, not
+  bonuses, and still count.
+- The computer weighs the loss of the bonuses it holds; it does not plan for
+  the bonus for bonus, which is too rare to matter.
+- Results already recorded in clubs are not recalculated.
 
 **2026-12-20: the computer's settings stay (Claude Code, PR #104)**
 

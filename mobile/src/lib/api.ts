@@ -38,6 +38,7 @@ export type PlayerBoard = {
   balance_cell: Cell;
   rows: Record<string, Cell[]>;
   column_bonus: Cell[];
+  super_bonus: Cell;
 };
 
 export type StartingThrow = { round: number; seat: number; dice: Die[]; total: number };

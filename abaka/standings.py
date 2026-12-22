@@ -49,7 +49,7 @@ def row_differences(engine, me: Optional[int]) -> Optional[dict]:
         if all(all(v is None for v in p.table[cat][:3]) for p in players):
             rows[cat.name] = None
         else:
-            rows[cat.name] = against([sum(_points(v) for v in p.table[cat]) for p in players])
+            rows[cat.name] = against([sum(_points(v) for v in (p.table[cat][:3] if p.bonuses_void else p.table[cat])) for p in players])
     if len(players) == 2:
         hint = t("Your points in each row minus {name}'s", name=players[others[0]].name) if me is not None \
             else t("{name}'s points in each row minus {other}'s", name=players[seat].name,
@@ -60,7 +60,7 @@ def row_differences(engine, me: Optional[int]) -> Optional[dict]:
     return {
         "seat": seat,
         "rows": rows,
-        "columns": against([sum(_points(v) for v in p.column_bonus) for p in players]),
+        "columns": against([0 if p.bonuses_void else sum(_points(v) for v in p.column_bonus + [p.super_bonus]) for p in players]),
         "total": against([p.calculate_score() for p in players]),
         "title": "±",
         "hint": hint,

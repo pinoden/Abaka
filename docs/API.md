@@ -452,7 +452,7 @@ them: ask for the rules again rather than keeping them in the app.
 | `rerolled` | Dice the latest reroll rolled again: spin exactly these. |
 | `last_move` | `{"seat", "row", "slot"}` of the cell the latest move wrote, or null. |
 | `starting_throw` | `round`, `throwing` (the seats throwing in this round; empty once decided), `throws` (`round`, `seat`, `dice`, `total`), `first_player`. |
-| `players` | Per seat: `name`, `total`, `school_balance`, `balance_cell`, `rows`, `column_bonus` (below). |
+| `players` | Per seat: `name`, `total`, `school_balance`, `balance_cell`, `rows`, `column_bonus`, `super_bonus` (below). |
 | `winners` | Once the game is over, the seats with the top score. Two or more means a draw. |
 | `history` | Every player's total after each move, for a chart of the scores by move: `[{"move": 0, "totals": [0, 0]}, {"move": 1, "totals": [24, 0]}, ...]`. `move` counts the moves made (cells written). A game saved before the history was kept (2026-11-26) starts where it was then, without a point at 0. |
 
@@ -465,6 +465,12 @@ them: ask for the rules again rather than keeping them in the app.
 - In a bonus cell, `"X"` means the bonus is lost: given up by this player, or
   closed by another player who completed the row or column first.
 - `column_bonus` holds the three column bonuses (I, II, III) the same way.
+- `super_bonus` is the bonus for bonus, the fourth cell of that line: all three column bonuses,
+  or all nine combination rows' bonuses, earn the largest of them. null, a number or "X". It is
+  counted in `total` and in `differences.columns`. A bonus effect that earns it has its points
+  in `super`.
+- While `school_balance` is below zero none of the player's bonuses counts in `total` (rule of
+  2026-12-22): the cells keep their numbers, so draw them struck through.
 
 ### `moves`
 

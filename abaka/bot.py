@@ -189,6 +189,8 @@ class _Board:
         self._combo_cache: Dict[Tuple[Category, int], Tuple[float, float]] = {}
         self.school_cells = [SCHOOL_NUMBERS[c] for c in SCHOOL_CATS for v in table[c][:3] if v is None]
         self.combo_empty = sum(v is None for c in COMBO_CATS for v in table[c][:3])
+        self.held = sum(v for row in table.values() for v in row[3:] if _num(v)) \
+            + sum(v for v in self.p.column_bonus + [self.p.super_bonus] if _num(v))
         self.school_now = self._school_future(self.balance, self.school_cells, self.combo_empty)
         # Filling a combination cell leaves fewer ways to avoid a poor School cell later.
         self.school_after_combo = (self._school_future(self.balance, self.school_cells, self.combo_empty - 1)
@@ -254,6 +256,8 @@ class _Board:
     def _completes(self, category: Category, column: int, written) -> int:
         """The bonus points a number written in `category`'s next cell earns at once (row, column)."""
         points = 0
+        if self.balance < 0:
+            return points  # no bonus counts below zero
         cells = self.p.table[category]
         if column == 2 and self._row_alive(category) and not self.engine.row_bonus_claimed[category]:
             if category in SCHOOL_NUMBERS:
@@ -271,10 +275,10 @@ class _Board:
         total: the balance at the end counts as points, and a negative one costs 100 a point.
         """
         forced = 1.0 / (1.0 + (combo_empty / len(cells) / FORCED) ** 2) if cells else 0.0
-        key = (balance, tuple(sorted(cells)), round(forced, 4))
+        key = (balance, tuple(sorted(cells)), round(forced, 4), self.held)
         found = _FUTURES.get(key)
         if found is None:
-            found = _FUTURES[key] = _expected_end(balance, cells, forced) - _end_points(balance)
+            found = _FUTURES[key] = _expected_end(balance, cells, forced, self.held) - _end_points(balance, self.held)
             if len(_FUTURES) > 20000:
                 _FUTURES.clear()
         return found
@@ -324,7 +328,7 @@ class _Board:
             + self._column_potential(column, category, written) - self._column_potential(column))
                   + self._school_future(balance, cells, self.combo_empty) - self.school_now)
         # A negative balance costs 100 a point at the end (player.py), and the total counts it at once.
-        points += _end_points(balance) - _end_points(self.balance) - change_of_balance
+        points += _end_points(balance, self.held) - _end_points(self.balance, self.held) - change_of_balance
         return points, change
 
     # --- the best move for a hand ---
@@ -347,9 +351,10 @@ class _Board:
 _FUTURES: Dict[tuple, float] = {}
 
 
-def _end_points(balance: int) -> int:
-    """What a School balance adds to the total (player.py): itself, and 100 a point below zero."""
-    return balance + 100 * balance if balance < 0 else balance
+def _end_points(balance: int, held: int = 0) -> int:
+    """What a School balance adds to the total (player.py): itself, and below zero 100 a point
+    and the loss of the bonuses held."""
+    return balance + 100 * balance - held if balance < 0 else balance
 
 
 def _forced(n: int) -> List[Tuple[int, float]]:
@@ -370,7 +375,8 @@ def _forced(n: int) -> List[Tuple[int, float]]:
 _FORCED = {n: _forced(n) for n in range(1, 7)}
 
 
-def _expected_end(balance: int, cells: List[int], forced: float) -> float:
+def _expected_end(balance: int, cells: List[int], forced: float,
+                  held: int = 0) -> float:
     """The expected points of the balance at the end, the empty School cells (`cells`) written
     by choice or, with chance `forced`, by force. Exact while there are few; with more, the
     end is far off and a normal estimate does."""
@@ -384,13 +390,13 @@ def _expected_end(balance: int, cells: List[int], forced: float) -> float:
                 for change, q in spread:
                     new[total + change] = new.get(total + change, 0.0) + p * q
             sums = new
-        return sum(_end_points(total) * p for total, p in sums.items())
+        return sum(_end_points(total, held) * p for total, p in sums.items())
     mean = balance + sum(c * p for spread in spreads for c, p in spread)
     variance = sum(sum(c * c * p for c, p in spread) - sum(c * p for c, p in spread) ** 2 for spread in spreads)
     sd = math.sqrt(max(variance, 1e-9))
     z = mean / sd
     below = mean * 0.5 * (1 + math.erf(-z / math.sqrt(2))) - sd * math.exp(-z * z / 2) / math.sqrt(2 * math.pi)
-    return mean + 100 * below  # E[x] + 100 E[min(x, 0)]
+    return mean + 100 * below - held * 0.5 * (1 + math.erf(-z / math.sqrt(2)))  # E[x] + 100 E[min(x, 0)] - held P(x < 0)
 
 
 def _num(value) -> bool:

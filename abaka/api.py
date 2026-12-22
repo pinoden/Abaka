@@ -637,6 +637,7 @@ def _player(p, total: int) -> dict:
         # Three cells and the row's bonus cell: null (empty), a number, or "X" (docs/API.md).
         "rows": {c.name: list(p.table[c]) for c in ROW_ORDER},
         "column_bonus": list(p.column_bonus),
+        "super_bonus": p.super_bonus,
     }
 
 

@@ -99,14 +99,17 @@ def _throw_effect(engine: GameEngine) -> Optional[dict]:
 def _bonus_effect(before: GameEngine, after: GameEngine, seat: int) -> Optional[dict]:
     """Sparkles for the row and column bonuses this move earned the player (a crossed-out bonus earns none)."""
     old, new = before.players[seat], after.players[seat]
+    if new.bonuses_void:
+        return None  # below zero in School no bonus counts
     rows = [(category.name, new.table[category][3]) for category in Category
             if old.table[category][3] is None and _points(new.table[category][3])]
     columns = [(col, value) for col, value in enumerate(new.column_bonus)
                if old.column_bonus[col] is None and _points(value)]
     if not rows and not columns:
         return None
+    extra = new.super_bonus if _points(new.super_bonus) and not _points(old.super_bonus) else None
     return {"kind": "effect", "effect": SPARKLES, "seat": seat, "what": "BONUS",
-            "rows": rows, "columns": columns}
+            "rows": rows, "columns": columns, "super": extra}
 
 
 def _points(value) -> bool:
@@ -140,6 +143,8 @@ def effect_words(event: dict, names: List[str], me: Optional[int]) -> Tuple[str,
                  for name, points in event.get("rows", ())]
         parts += [t("column {n} +{points}", n=COLUMNS[col] if 0 <= col < 3 else "?", points=int(points))
                   for col, points in event.get("columns", ())]
+        if event.get("super"):
+            parts.append(t("bonus for bonus +{points}", points=int(event["super"])))
         return (t("Bonus!") if len(parts) == 1 else t("Bonuses!")), " · ".join([who] + parts)
     if event.get("effect") == TEARS:
         title = (t("Abaka, and nowhere to write it 😭") if what == "ABAKA"

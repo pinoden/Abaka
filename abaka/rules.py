@@ -51,7 +51,7 @@ that number to your **school balance**; each missing die is paid from it. Paying
 from the balance gives up that row's bonus: its bonus cell is crossed out at once. You
 need at least one die of the number until all your combinations are filled; after that
 a row with none costs three times its number. Ending with a negative balance costs 100 points
-per point below zero.
+per point below zero, and takes away all your bonuses (rows and columns).
 
 **Bonuses.** The first player to complete a row decides its bonus: 3 x the number
 for school rows, the best cell for combinations, nothing if they crossed out a
@@ -59,6 +59,10 @@ cell in it or paid from the balance in it. A column with no crossed-out combinat
 awards its best value. The first player to complete a row or column I or II closes
 that bonus for everyone else, even if they earn nothing. Each player can earn
 their own bonus for column III.
+
+**Bonus for bonus.** Collect all three column bonuses, or the bonuses of all nine combination
+rows (School does not count), and you also get the largest of them, in the last cell of the
+column bonus line. With both sets you get it once, the larger.
 
 **The end.** When every cell is filled, the highest total wins.
 """
@@ -100,13 +104,17 @@ RULES_MD_RU = """
 лишает вас бонуса этой строки: его клетка сразу зачёркивается. Пока не заполнены все ваши
 комбинации, нужен хотя бы один кубик с числом строки; потом строка без таких кубиков стоит
 три числа строки. Если в конце баланс отрицательный,
-каждое очко ниже нуля стоит 100 очков.
+каждое очко ниже нуля стоит 100 очков, а все ваши бонусы (строк и столбцов) сгорают.
 
 **Бонусы.** Бонус строки определяет тот, кто первым её заполнит: 3 × число строки для школы,
 лучшая клетка для комбинаций и ничего, если в этой строке игрок что-то зачеркнул или платил
 из баланса. Столбец без зачёркнутых комбинаций приносит бонус, равный его лучшему значению.
 Как только кто-то заполняет строку или столбец I или II, бонус у остальных зачёркивается,
 даже если первый игрок ничего не получил. Бонус столбца III каждый игрок зарабатывает сам.
+
+**Бонус за бонусы.** Соберите все три бонуса за столбцы или бонусы всех девяти строк
+комбинаций (школа не считается) — и получите ещё самый большой из них, в последней клетке
+строки бонусов за столбцы. Если собраны оба набора, он даётся один раз, больший.
 
 **Конец игры.** Когда все клетки заполнены, побеждает тот, у кого больше очков.
 """
